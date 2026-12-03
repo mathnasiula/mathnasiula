@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math na siula — Laboratorio Interattivo</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --math: #0284c7;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 48px;
+      line-height: 1.5;
+    }
+
+    header {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      text-align: center;
+    }
+
+    .logo-img {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      background: var(--card);
+      padding: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      color: var(--math);
+      margin-bottom: 10px;
+      width: fit-content;
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .open-btn {
+      display: block;
+      text-align: center;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: background 0.15s;
+    }
+
+    .open-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    footer {
+      max-width: 720px;
+      margin: 32px auto 0;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <img src="Logo_Mathnasiula.png" alt="Logo Math na siula" class="logo-img">
+    <h1>Math na siula</h1>
+    <p>Laboratorio interattivo di Matematica — Tocca un'applet per iniziare</p>
+  </header>
+
+  <main class="grid">
+
+    <article class="card">
+      <div>
+        <span class="badge">Matematica</span>
+        <h2>Gioca con le rette</h2>
+        <p>Esplora equazioni, coefficiente angolare e rappresentazione grafica delle rette.</p>
+      </div>
+      <a class="open-btn" href="gioca_con_le_rette.html">Apri applet →</a>
+    </article>
+
+    <article class="card">
+      <div>
+        <span class="badge">Matematica</span>
+        <h2>Laboratorio di goniometria</h2>
+        <p>Visualizza angoli, funzioni goniometriche e relazioni sulla circonferenza.</p>
+      </div>
+      <a class="open-btn" href="laboratorio_goniometria.html">Apri applet →</a>
+    </article>
+
+  </main>
+
+  <footer>
+    Math na siula — Risorse interattive matematiche
+  </footer>
+
+</body>
+</html>

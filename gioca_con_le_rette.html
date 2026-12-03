@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sfida Retto-Grafia: Retta in Forma Esplicita</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #12131a;
+            color: #e0e0e0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR SINISTRA: CONTROLLI E GIOCO */
+        .sidebar {
+            width: 360px;
+            background: #191c24;
+            border-right: 2px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            gap: 14px;
+            box-shadow: 5px 0 25px rgba(0,0,0,0.5);
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            color: #4da6ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 6px;
+        }
+
+        /* HEADER SCOREBOARD */
+        .status-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .stat-box {
+            text-align: center;
+        }
+        .stat-label {
+            font-size: 0.7rem;
+            color: #aaaaaa;
+            text-transform: uppercase;
+        }
+        .stat-val {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #00d2ff;
+        }
+
+        /* SELEZIONE MODALITÀ */
+        .mode-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .btn-mode {
+            background: #2a2e3d;
+            color: #ccc;
+            border: 1px solid #4a5068;
+            padding: 8px 4px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .btn-mode.active {
+            background: #00b4d8;
+            color: #fff;
+            border-color: #00d2ff;
+        }
+
+        /* TARGET CARD (EQUAZIONE O GRAFICO DA INDOVINARE) */
+        .target-box {
+            background: #0f1016;
+            border: 2px solid #ff0055;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        .target-title {
+            font-size: 0.75rem;
+            color: #aaa;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .target-eq {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ff0055;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* PANNELLO DI CONTROLLO UTENTE */
+        .control-section {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        label {
+            font-size: 0.8rem;
+            color: #bbb;
+            display: flex;
+            justify-content: space-between;
+        }
+        label span {
+            color: #fff;
+            font-weight: bold;
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: #00d2ff;
+            cursor: pointer;
+        }
+
+        /* PULSANTI AZIONE */
+        .action-btn {
+            background: #52b788;
+            color: #12131a;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .action-btn:hover {
+            background: #74c69d;
+        }
+
+        /* ESSENTIAL HELP */
+        .math-legend {
+            font-size: 0.72rem;
+            color: #aaa;
+            line-height: 1.35;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 8px;
+            border-radius: 6px;
+            border-left: 3px solid #00d2ff;
+        }
+
+        /* AREA CANVAS CENTRALE */
+        #view-container {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            background: #0b0c10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            background: #0f1016;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            border-radius: 12px;
+        }
+
+        /* NOTIFICHE FEEDBACK */
+        #feedback-toast {
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            z-index: 100;
+        }
+        #feedback-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(5px);
+        }
+        .toast-success {
+            background: #2a9d8f;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(42, 157, 143, 0.5);
+        }
+        .toast-error {
+            background: #e76f51;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(231, 111, 81, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h1>Sfida Retto-Grafia</h1>
+
+        <!-- STATISTICHE -->
+        <div class="status-card">
+            <div class="stat-box">
+                <div class="stat-label">Livello</div>
+                <div class="stat-val" id="level-val">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Punteggio</div>
+                <div class="stat-val" id="score-val">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Streak</div>
+                <div class="stat-val" id="streak-val">🔥 0</div>
+            </div>
+        </div>
+
+        <!-- MODALITÀ GIOCO -->
+        <div class="mode-selector">
+            <button class="btn-mode active" id="mode-draw-btn" onclick="switchMode('DRAW')">Traccia Retta</button>
+            <button class="btn-mode" id="mode-guess-btn" onclick="switchMode('GUESS')">Indovina Eq.</button>
+        </div>
+
+        <!-- TARGET -->
+        <div class="target-box">
+            <div class="target-title" id="target-title-text">Retta da disegnare</div>
+            <div class="target-eq" id="target-display">y = 2x + 1</div>
+        </div>
+
+        <!-- CONTROLLI UTENTE -->
+        <div class="control-section">
+            <div class="control-group" id="m-control">
+                <label>Coefficiente angolare (m = Δy/Δx): <span id="m-val-label">1</span></label>
+                <input type="range" id="m-slider" min="-5" max="5" step="0.5" value="1">
+            </div>
+
+            <div class="control-group" id="q-control">
+                <label>Ordinata all'origine (q): <span id="q-val-label">0</span></label>
+                <input type="range" id="q-slider" min="-6" max="6" step="1" value="0">
+            </div>
+
+            <button class="action-btn" onclick="checkAnswer()">Verifica Risposta</button>
+        </div>
+
+        <div class="math-legend">
+            <b>Memo Forma Esplicita:</b><br>
+            - <b>q</b>: ordinata all'origine, quota dove la retta taglia l'asse $y$ $(0, q)$.<br>
+            - <b>m</b>: coefficiente angolare; se ci spostiamo a destra di 1 ($\Delta x = 1$), saliamo o scendiamo di <b>m</b> ($\Delta y$).
+        </div>
+    </div>
+
+    <!-- CANVAS VISTA GRAFICA -->
+    <div id="view-container">
+        <canvas id="cartesianCanvas" width="650" height="650"></canvas>
+        <div id="feedback-toast"></div>
+    </div>
+
+    <script>
+        // --- PROPRIETÀ DI GIOCO ---
+        let currentMode = 'DRAW'; // 'DRAW' o 'GUESS'
+        let level = 1;
+        let score = 0;
+        let streak = 0;
+
+        // Parametri retta Obiettivo (Target)
+        let targetM = 1;
+        let targetQ = 0;
+
+        // Parametri retta Utente (Current)
+        let userM = 1;
+        let userQ = 0;
+
+        // Stato trascinamento punti su piano (Modalità DRAW)
+        let dragPoint = null; // 'P1' (Ordinata all'origine q) o 'P2' (Secondo punto per il coefficiente angolare)
+        let userP1 = { x: 0, y: 0 };
+        let userP2 = { x: 1, y: 1 };
+
+        // --- SETUP CANVAS E PIANO CARTESIANO ---
+        const canvas = document.getElementById('cartesianCanvas');
+        const ctx = canvas.getContext('2d');
+        const gridUnits = 14; // Da -7 a +7 su entrambi gli assi
+        let unitPx = canvas.width / gridUnits;
+        const originX = canvas.width / 2;
+        const originY = canvas.height / 2;
+
+        // --- CONVERSIONE COORDINATE ---
+        function toCanvasX(x) { return originX + x * unitPx; }
+        function toCanvasY(y) { return originY - y * unitPx; }
+        function toMathX(px) { return Math.round((px - originX) / unitPx * 2) / 2; }
+        function toMathY(py) { return Math.round((originY - py) / unitPx * 2) / 2; }
+
+        // --- INIZIALIZZAZIONE ---
+        window.onload = () => {
+            setupEventListeners();
+            generateNewChallenge();
+            render();
+        };
+
+        function setupEventListeners() {
+            document.getElementById('m-slider').addEventListener('input', (e) => {
+                userM = parseFloat(e.target.value);
+                document.getElementById('m-val-label').innerText = formatFraction(userM);
+                updatePointsFromMQ();
+                render();
+            });
+
+            document.getElementById('q-slider').addEventListener('input', (e) => {
+                userQ = parseFloat(e.target.value);
+                document.getElementById('q-val-label').innerText = userQ;
+                updatePointsFromMQ();
+                render();
+            });
+
+            // Gestione Drag and Drop dei punti sul Canvas (solo in modalità DRAW)
+            canvas.addEventListener('mousedown', onMouseDown);
+            canvas.addEventListener('mousemove', onMouseMove);
+            canvas.addEventListener('mouseup', onMouseUp);
+        }
+
+        function updatePointsFromMQ() {
+            userP1 = { x: 0, y: userQ };
+            userP2 = { x: 1, y: userQ + userM };
+        }
+
+        function updateMQFromPoints() {
+            userP1.x = 0; // P1 vincolato all'asse Y
+            userP1.y = Math.round(userP1.y * 2) / 2;
+
+            userP2.x = Math.round(userP2.x * 2) / 2;
+            if (userP2.x === 0) userP2.x = 1;
+            userP2.y = Math.round(userP2.y * 2) / 2;
+
+            userQ = userP1.y;
+            userM = (userP2.y - userP1.y) / (userP2.x - userP1.x);
+
+            document.getElementById('m-slider').value = userM;
+            document.getElementById('q-slider').value = userQ;
+            document.getElementById('m-val-label').innerText = formatFraction(userM);
+            document.getElementById('q-val-label').innerText = userQ;
+        }
+
+        // --- GENERATORE DI SFIDE ---
+        function generateNewChallenge() {
+            let allowedM, allowedQ;
+
+            if (level === 1) {
+                allowedM = [-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2];
+                allowedQ = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+            } else if (level === 2) {
+                allowedM = [-3, -2.5, -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 2.5, 3];
+                allowedQ = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+            } else {
+                allowedM = [-4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+                allowedQ = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6];
+            }
+
+            targetM = allowedM[Math.floor(Math.random() * allowedM.length)];
+            targetQ = allowedQ[Math.floor(Math.random() * allowedQ.length)];
+
+            userM = (targetM === 1) ? -1 : 1;
+            userQ = (targetQ === 0) ? 2 : 0;
+            updatePointsFromMQ();
+
+            document.getElementById('m-slider').value = userM;
+            document.getElementById('q-slider').value = userQ;
+            document.getElementById('m-val-label').innerText = formatFraction(userM);
+            document.getElementById('q-val-label').innerText = userQ;
+
+            updateUI();
+            render();
+        }
+
+        function updateUI() {
+            const targetDisplay = document.getElementById('target-display');
+            const targetTitle = document.getElementById('target-title-text');
+
+            if (currentMode === 'DRAW') {
+                targetTitle.innerText = "Traccia la retta:";
+                targetDisplay.innerText = formatEquation(targetM, targetQ);
+            } else {
+                targetTitle.innerText = "Trova l'equazione della retta rossa";
+                targetDisplay.innerText = "y = ? x + ?";
+            }
+
+            document.getElementById('level-val').innerText = level;
+            document.getElementById('score-val').innerText = score;
+            document.getElementById('streak-val').innerText = `🔥 ${streak}`;
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            dragPoint = null;
+            document.getElementById('mode-draw-btn').classList.toggle('active', mode === 'DRAW');
+            document.getElementById('mode-guess-btn').classList.toggle('active', mode === 'GUESS');
+            generateNewChallenge();
+        }
+
+        // --- VERIFICA E PUNTEGGIO ---
+        function checkAnswer() {
+            const isCorrect = (Math.abs(userM - targetM) < 0.01 && Math.abs(userQ - targetQ) < 0.01);
+
+            if (isCorrect) {
+                score += 10 + streak * 2;
+                streak++;
+                if (streak % 3 === 0) level++;
+                showToast("Esatto! Ottimo lavoro! 🎉", "success");
+                setTimeout(generateNewChallenge, 1200);
+            } else {
+                streak = 0;
+                showToast("Ops! Riprova, controlla m e q. ❌", "error");
+            }
+            updateUI();
+        }
+
+        function showToast(msg, type) {
+            const toast = document.getElementById('feedback-toast');
+            toast.innerText = msg;
+            toast.className = (type === 'success') ? 'toast-success show' : 'toast-error show';
+            setTimeout(() => { toast.classList.remove('show'); }, 1800);
+        }
+
+        // --- RENDERING GRAFICO (CANVAS) ---
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawGrid();
+            drawAxes();
+
+            if (currentMode === 'DRAW') {
+                drawLine(userM, userQ, '#00d2ff', 3.5);
+                drawControlPoints();
+            } else {
+                drawLine(targetM, targetQ, '#ff0055', 3.5);
+            }
+        }
+
+        function drawGrid() {
+            ctx.strokeStyle = '#1e2230';
+            ctx.lineWidth = 1;
+
+            for (let i = -7; i <= 7; i++) {
+                ctx.beginPath();
+                ctx.moveTo(toCanvasX(i), 0);
+                ctx.lineTo(toCanvasX(i), canvas.height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, toCanvasY(i));
+                ctx.lineTo(canvas.width, toCanvasY(i));
+                ctx.stroke();
+            }
+        }
+
+        function drawAxes() {
+            ctx.strokeStyle = '#4a5068';
+            ctx.lineWidth = 2;
+
+            // Asse X
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(canvas.width, originY);
+            ctx.stroke();
+
+            // Asse Y
+            ctx.beginPath();
+            ctx.moveTo(originX, 0);
+            ctx.lineTo(originX, canvas.height);
+            ctx.stroke();
+
+            // Numerazione Assi
+            ctx.fillStyle = '#8888aa';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            for (let i = -6; i <= 6; i++) {
+                if (i !== 0) {
+                    ctx.fillText(i, toCanvasX(i), originY + 5);
+                    ctx.fillText(i, originX - 12, toCanvasY(i) - 5);
+                }
+            }
+            ctx.fillText('0', originX - 10, originY + 5);
+        }
+
+        function drawLine(m, q, color, width, dash = []) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.setLineDash(dash);
+
+            const xMin = -8;
+            const xMax = 8;
+            const yMin = m * xMin + q;
+            const yMax = m * xMax + q;
+
+            ctx.moveTo(toCanvasX(xMin), toCanvasY(yMin));
+            ctx.lineTo(toCanvasX(xMax), toCanvasY(yMax));
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawControlPoints() {
+            const p1Canvas = { x: toCanvasX(userP1.x), y: toCanvasY(userP1.y) };
+            ctx.beginPath();
+            ctx.fillStyle = '#ff9f1c';
+            ctx.arc(p1Canvas.x, p1Canvas.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            const p2Canvas = { x: toCanvasX(userP2.x), y: toCanvasY(userP2.y) };
+            ctx.beginPath();
+            ctx.fillStyle = '#00d2ff';
+            ctx.arc(p2Canvas.x, p2Canvas.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // --- GESTIONE DRAG & DROP DEI PUNTI ---
+        function onMouseDown(e) {
+            if (currentMode !== 'DRAW') return;
+
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            const p1C = { x: toCanvasX(userP1.x), y: toCanvasY(userP1.y) };
+            const p2C = { x: toCanvasX(userP2.x), y: toCanvasY(userP2.y) };
+
+            if (Math.hypot(mouseX - p1C.x, mouseY - p1C.y) < 12) {
+                dragPoint = 'P1';
+            } else if (Math.hypot(mouseX - p2C.x, mouseY - p2C.y) < 12) {
+                dragPoint = 'P2';
+            }
+        }
+
+        function onMouseMove(e) {
+            if (!dragPoint || currentMode !== 'DRAW') return;
+
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            if (dragPoint === 'P1') {
+                userP1.y = toMathY(mouseY);
+            } else if (dragPoint === 'P2') {
+                userP2.x = toMathX(mouseX);
+                userP2.y = toMathY(mouseY);
+            }
+            updateMQFromPoints();
+            render();
+        }
+
+        function onMouseUp() {
+            dragPoint = null;
+        }
+
+        // --- UTILITY FORMATTAZIONE ---
+        function formatEquation(m, q) {
+            let mStr = '';
+            if (m === 1) mStr = 'x';
+            else if (m === -1) mStr = '-x';
+            else if (m === 0) mStr = '';
+            else mStr = `${formatFraction(m)}x`;
+
+            let qStr = '';
+            if (q > 0) qStr = (m === 0) ? `${q}` : ` + ${q}`;
+            else if (q < 0) qStr = ` - ${Math.abs(q)}`;
+            else if (m === 0 && q === 0) qStr = '0';
+
+            return `y = ${mStr}${qStr}`;
+        }
+
+        function formatFraction(val) {
+            if (Number.isInteger(val)) return val.toString();
+            if (val === 0.5) return '1/2';
+            if (val === -0.5) return '-1/2';
+            if (val === 1.5) return '3/2';
+            if (val === -1.5) return '-3/2';
+            if (val === 2.5) return '5/2';
+            if (val === -2.5) return '-5/2';
+            if (val === 3.5) return '7/2';
+            if (val === -3.5) return '-7/2';
+            return val.toString();
+        }
+    </script>
+</body>
+</html>

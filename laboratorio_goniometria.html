@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio di Goniometria</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: manipulation;
+    }
+    canvas {
+      touch-action: none;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      vertical-align: middle;
+      text-align: center;
+      font-size: 0.9em;
+      line-height: 1.1;
+      padding: 0 2px;
+    }
+    .frac .top {
+      border-bottom: 1.5px solid currentColor;
+      padding-bottom: 1px;
+    }
+    .frac .bottom {
+      padding-top: 1px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- Header Navigazione -->
+  <header class="bg-slate-800 text-white p-4 shadow-md flex justify-between items-center">
+    <h1 class="text-xl font-bold tracking-wide">Laboratorio di Goniometria</h1>
+    <div class="flex items-center space-x-2">
+      <button id="btn-fullscreen" onclick="toggleFullScreen()" class="px-3 py-1.5 rounded-lg text-sm bg-slate-700 hover:bg-slate-600 transition flex items-center gap-1.5" title="Schermo Intero">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span class="hidden sm:inline">Schermo Intero</span>
+      </button>
+      <button id="nav-home" onclick="showScreen('home')" class="px-3 py-1.5 rounded-lg text-sm bg-blue-600 font-semibold shadow">Home</button>
+      <button id="nav-circ" onclick="showScreen('circ')" class="px-3 py-1.5 rounded-lg text-sm bg-slate-700 hover:bg-slate-600 transition">Circonferenza</button>
+      <button id="nav-game" onclick="showScreen('game')" class="px-3 py-1.5 rounded-lg text-sm bg-slate-700 hover:bg-slate-600 transition">Training</button>
+    </div>
+  </header>
+
+  <!-- CONTENITORE SCHERMATE -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 md:p-6 flex flex-col relative">
+
+    <!-- BANNER FEEDBACK CENTRALE (Niente Popup) -->
+    <div id="feedback-banner" class="hidden fixed top-20 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl text-white font-extrabold text-lg transition-all duration-300">
+      Risposta Esatta! 🎉
+    </div>
+
+    <!-- 1. HOME SCREEN -->
+    <section id="screen-home" class="flex-1 flex flex-col items-center justify-center py-8">
+      <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mb-8 text-center">Scegli la modalità</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl px-4">
+        
+        <div onclick="showScreen('circ')" class="cursor-pointer bg-white rounded-2xl p-6 shadow-lg border-2 border-slate-200 hover:border-blue-500 hover:shadow-xl transition flex flex-col items-center text-center group">
+          <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl font-bold mb-4 group-hover:scale-110 transition">
+            &alpha;
+          </div>
+          <h3 class="text-xl font-bold text-slate-800 mb-2">Circonferenza Goniometrica</h3>
+          <p class="text-sm text-slate-500">Esplora visivamente angoli, seni, coseni e tangenti con punti notevoli e proiezioni.</p>
+        </div>
+
+        <div onclick="showScreen('game')" class="cursor-pointer bg-white rounded-2xl p-6 shadow-lg border-2 border-slate-200 hover:border-amber-500 hover:shadow-xl transition flex flex-col items-center text-center group">
+          <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-xl font-extrabold mb-4 group-hover:scale-110 transition">
+            TR
+          </div>
+          <h3 class="text-xl font-bold text-slate-800 mb-2">Training</h3>
+          <p class="text-sm text-slate-500">Sfide a livelli progressivi, streak di risposte corrette e allenamento goniometrico.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 2. CIRCONFERENZA GONIOMETRICA -->
+    <section id="screen-circ" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Canvas Card colonna sinistra -->
+      <div class="lg:col-span-7 flex flex-col gap-3">
+        <!-- Box Superiore Unificato: P(x,y) e alpha in gradi/rad sempre visibili -->
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200 px-4 py-3 flex flex-col sm:flex-row justify-between items-center font-mono text-sm gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-700">P(x, y):</span>
+            <span id="exact-coord" class="font-black text-blue-600 text-base">(1, 0)</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs sm:text-sm">
+            <span class="text-slate-500">&alpha; = <strong id="top-deg" class="text-slate-900">0°</strong></span>
+            <span class="text-slate-500">(<strong id="top-rad" class="text-slate-900">0 rad</strong>)</span>
+          </div>
+        </div>
+
+        <!-- Canvas -->
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-4 flex flex-col items-center justify-center relative flex-1 min-h-[380px] md:min-h-[480px]">
+          <canvas id="trigCanvas" class="w-full h-full max-w-[500px] max-h-[500px] cursor-pointer rounded-xl"></canvas>
+          <div class="text-xs text-slate-400 mt-2 select-none text-center">
+            Trascina il pallino sulla circonferenza (snapping magnetico attivo sui punti notevoli)
+          </div>
+        </div>
+      </div>
+
+      <!-- Controlli & Valori colonna destra -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- Card Valori dell'Angolo e Funzioni -->
+        <div id="card-valori" class="bg-white rounded-2xl shadow-lg border border-slate-200 p-4 transition-all">
+          <div class="flex justify-between items-center mb-2 pb-2 border-b">
+            <div>
+              <span class="font-bold text-slate-700">Angolo (&alpha;):</span>
+              <div id="val-extra" class="text-xs font-medium text-slate-500">Angolo entro il 1° giro</div>
+            </div>
+            <div class="text-right">
+              <span id="val-primary" class="text-xl font-black text-slate-900">0°</span>
+              <span id="val-secondary" class="text-sm font-semibold text-slate-500 ml-1">(0 rad)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center font-mono mt-3">
+            <div id="box-cos" class="p-2 rounded-lg bg-blue-50 border border-blue-200 flex flex-col justify-between items-center min-h-[85px]">
+              <div class="text-xs font-bold text-blue-600 uppercase">Cos &alpha;</div>
+              <div id="val-cos" class="text-base font-bold text-blue-900">1.000</div>
+              <div id="exact-cos" class="text-xs text-blue-700 font-semibold h-7 flex items-center justify-center">1</div>
+            </div>
+            <div id="box-sin" class="p-2 rounded-lg bg-red-50 border border-red-200 flex flex-col justify-between items-center min-h-[85px]">
+              <div class="text-xs font-bold text-red-600 uppercase">Sin &alpha;</div>
+              <div id="val-sin" class="text-base font-bold text-red-900">0.000</div>
+              <div id="exact-sin" class="text-xs text-red-700 font-semibold h-7 flex items-center justify-center">0</div>
+            </div>
+            <div id="box-tan" class="p-2 rounded-lg bg-amber-50 border border-amber-200 flex flex-col justify-between items-center min-h-[85px]">
+              <div class="text-xs font-bold text-amber-600 uppercase">Tan &alpha;</div>
+              <div id="val-tan" class="text-base font-bold text-amber-900">0.000</div>
+              <div id="exact-tan" class="text-xs text-amber-700 font-semibold h-7 flex items-center justify-center">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Controlli Slider & Input Dinamico -->
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-4 space-y-4">
+          
+          <!-- Pannello Input Gradi -->
+          <div id="panel-input-deg" class="space-y-2">
+            <label class="block text-xs font-bold uppercase text-slate-500">Imposta Angolo Manualmente (Gradi)</label>
+            <div class="flex gap-3 items-center">
+              <input type="range" id="angleSlider" min="-720" max="720" value="0" class="w-full accent-blue-600 h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+              <input type="number" id="angleInput" value="0" class="w-24 px-2 py-1 text-center font-bold border rounded-lg border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <!-- Pannello Input Radianti -->
+          <div id="panel-input-rad" class="hidden space-y-2">
+            <label class="block text-xs font-bold uppercase text-slate-500">Imposta in Radianti</label>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <div class="flex flex-col items-center">
+                  <input type="number" id="radNum" value="0" class="w-14 px-1 py-0.5 text-center font-bold border rounded border-slate-300 text-sm">
+                  <div class="w-full h-0.5 bg-slate-400 my-1"></div>
+                  <input type="number" id="radDen" value="1" min="1" class="w-14 px-1 py-0.5 text-center font-bold border rounded border-slate-300 text-sm">
+                </div>
+                <span class="font-extrabold text-slate-800 text-lg">&pi;</span>
+              </div>
+              <button onclick="applyRadInput()" class="flex-1 bg-blue-600 text-white text-xs font-bold py-3 px-3 rounded-xl hover:bg-blue-700 transition shadow">Imposta Radianti</button>
+            </div>
+          </div>
+
+          <!-- Unità Misura -->
+          <div class="flex items-center justify-between pt-2 border-t">
+            <span class="text-sm font-semibold text-slate-700">Unità Misura</span>
+            <div class="flex bg-slate-100 p-1 rounded-lg border">
+              <button id="unit-deg" onclick="setUnit('deg')" class="px-3 py-1 rounded-md text-xs font-bold bg-white shadow text-slate-800">Gradi (°)</button>
+              <button id="unit-rad" onclick="setUnit('rad')" class="px-3 py-1 rounded-md text-xs font-bold text-slate-500">Radianti (&pi;)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Visibilità Flag -->
+        <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-4 space-y-3">
+          
+          <!-- MASTER TOGGLE (Seleziona / Deseleziona Tutto) -->
+          <div class="bg-slate-100 p-2.5 rounded-xl border border-slate-300 flex items-center justify-between">
+            <label class="flex items-center gap-2 text-xs font-extrabold text-slate-800 cursor-pointer select-none">
+              <input type="checkbox" id="chk-toggle-all" class="w-4 h-4 accent-blue-600 rounded">
+              Attiva / Disattiva Tutti i Flag
+            </label>
+            <span class="text-[10px] uppercase font-bold text-slate-400 bg-white px-2 py-0.5 rounded-md border shadow-sm">Master</span>
+          </div>
+
+          <span class="block text-xs font-bold uppercase text-slate-500 pt-1">Visualizza Funzioni & Elementi</span>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <label class="flex items-center gap-2 text-xs font-bold text-blue-700 cursor-pointer select-none">
+              <input type="checkbox" id="chk-cos" class="w-4 h-4 accent-blue-600 rounded visual-flag"> Coseno
+            </label>
+            <label class="flex items-center gap-2 text-xs font-bold text-red-700 cursor-pointer select-none">
+              <input type="checkbox" id="chk-sin" class="w-4 h-4 accent-red-600 rounded visual-flag"> Seno
+            </label>
+            <label class="flex items-center gap-2 text-xs font-bold text-amber-700 cursor-pointer select-none">
+              <input type="checkbox" id="chk-tan" class="w-4 h-4 accent-amber-600 rounded visual-flag"> Tangente
+            </label>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer select-none">
+              <input type="checkbox" id="chk-radius" class="w-4 h-4 accent-slate-800 rounded visual-flag"> Raggio (1)
+            </label>
+          </div>
+
+          <!-- 2 Flag Separati per Etichette su Assi -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 border-t">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer select-none">
+              <input type="checkbox" id="chk-labels-unit" class="w-4 h-4 accent-slate-800 rounded visual-flag"> Etichette &plusmn;1 su assi
+            </label>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer select-none">
+              <input type="checkbox" id="chk-labels-notable" class="w-4 h-4 accent-slate-800 rounded visual-flag"> Valori notevoli su assi (&plusmn;1/2, &plusmn;&radic;2/2, &plusmn;&radic;3/2)
+            </label>
+          </div>
+
+          <span class="block text-xs font-bold uppercase text-slate-500 pt-2 border-t">Pallini di Aiuto (Punti Notevoli)</span>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700">
+              <input type="checkbox" id="snap-30" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Multipli 30° (&pi;/6)
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700">
+              <input type="checkbox" id="snap-45" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Multipli 45° (&pi;/4)
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700">
+              <input type="checkbox" id="snap-60" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Multipli 60° (&pi;/3)
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-700">
+              <input type="checkbox" id="snap-90" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Multipli 90° (&pi;/2)
+            </label>
+          </div>
+
+          <!-- Flag Etichette Angoli Gradi/Radianti -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pt-2 border-t">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="chk-snap-deg-labels" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Etichette Angoli (Gradi)
+            </label>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="chk-snap-rad-labels" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Etichette Angoli (Radianti)
+            </label>
+          </div>
+
+          <div class="pt-2 border-t">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="chk-lines" class="w-4 h-4 accent-slate-600 rounded visual-flag"> Tratteggio linee di costruzione multipli
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- 3. TRAINING (MODULO LIVELLI GONIOMETRICI) -->
+    <section id="screen-game" class="hidden flex-1 flex flex-col">
+      <!-- Menu Selezione Livelli -->
+      <div id="game-menu" class="space-y-6">
+        <div class="text-center max-w-xl mx-auto space-y-2">
+          <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-xl font-extrabold mx-auto shadow-inner">
+            TR
+          </div>
+          <h2 class="text-2xl font-extrabold text-slate-900">Palestra di Goniometria</h2>
+          <p class="text-sm text-slate-500">Supera i livelli completando una serie di 5 esercizi corretti di fila. Hai a disposizione 3 errori massimi per livello!</p>
+        </div>
+
+        <div id="levels-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto pb-6">
+          <!-- Generato via JavaScript -->
+        </div>
+
+        <!-- Tasti Gestione Test & Progressi -->
+        <div class="flex justify-center gap-3 pb-6 flex-wrap">
+          <button onclick="unlockAllLevels()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs transition shadow">
+            🔓 Sblocca Tutti i Livelli
+          </button>
+          <button onclick="resetProgress()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">
+            🔄 Azzera Progressi Livelli
+          </button>
+        </div>
+      </div>
+
+      <!-- Area di Gioco Attiva -->
+      <div id="game-play" class="hidden flex-1 flex flex-col max-w-3xl w-full mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-4 md:p-6 justify-between">
+        
+        <!-- Top bar del gioco -->
+        <div class="flex justify-between items-center pb-4 border-b">
+          <button onclick="exitGameLevel()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition flex items-center gap-1">
+            &larr; Torna ai Livelli
+          </button>
+          <div id="game-level-title" class="text-sm font-extrabold text-slate-800 text-center">Livello 1</div>
+          <div class="flex items-center gap-3 font-mono text-xs font-bold">
+            <span class="text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">Streak: <span id="game-streak">0</span>/5</span>
+            <span class="text-red-600 bg-red-50 px-2.5 py-1 rounded-md border border-red-200">Errori: <span id="game-errors">0</span>/3</span>
+          </div>
+        </div>
+
+        <!-- Canvas o Quesito Centrale -->
+        <div class="flex-1 flex flex-col items-center justify-center py-6">
+          <div id="game-prompt-text" class="text-lg md:text-xl font-black text-slate-900 mb-4 text-center">
+            <!-- Domanda dinamica -->
+          </div>
+
+          <!-- Canvas di gioco (usato nei livelli di puntamento o visualizzazione) -->
+          <div id="game-canvas-container" class="relative flex items-center justify-center w-full">
+            <canvas id="gameCanvas" class="w-full max-w-[360px] max-h-[360px] cursor-pointer rounded-xl border border-slate-100 shadow-sm"></canvas>
+          </div>
+
+          <!-- Form di risposta testuale / conversione / riconoscimento -->
+          <div id="game-input-container" class="hidden w-full max-w-md mt-4 space-y-4">
+            <!-- Input Gradi -->
+            <div id="input-group-deg" class="hidden flex gap-2">
+              <input type="number" id="answerDeg" placeholder="Es. 360 o -90" class="flex-1 px-4 py-3 text-center text-lg font-bold border-2 rounded-xl border-slate-300 focus:border-blue-600 focus:outline-none">
+              <button onclick="submitAnswer()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl transition shadow">Invia</button>
+            </div>
+
+            <!-- Input Radianti (Numeratore / Denominatore) -->
+            <div id="input-group-rad" class="hidden flex items-center justify-center gap-2">
+              <div class="flex items-center gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <div class="flex flex-col items-center">
+                  <input type="number" id="ansRadNum" placeholder="1" class="w-16 px-1 py-1 text-center font-bold border rounded border-slate-300 text-base">
+                  <div class="w-full h-0.5 bg-slate-400 my-1"></div>
+                  <input type="number" id="ansRadDen" placeholder="6" min="1" class="w-16 px-1 py-1 text-center font-bold border rounded border-slate-300 text-base">
+                </div>
+                <span class="font-extrabold text-slate-800 text-xl">&pi;</span>
+              </div>
+              <button onclick="submitAnswer()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl transition shadow">Invia</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pulsante Conferma per i livelli di puntamento grafico -->
+        <div id="game-action-container" class="pt-4 border-t flex justify-center">
+          <button id="btn-confirm-pos" onclick="submitPositionAnswer()" class="w-full max-w-md bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition shadow text-base">
+            Conferma Posizione
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let currentAngleDeg = 0;
+    let unitMode = 'deg';
+    let isDragging = false;
+    let customRadFraction = null;
+    let lastMouseRad = 0;
+
+    const canvas = document.getElementById('trigCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('angleSlider');
+    const input = document.getElementById('angleInput');
+
+    // Funzione Schermo Intero
+    function toggleFullScreen() {
+      if (!document.fullscreenElement && !document.mozFullScreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen();
+        } else if (document.documentElement.msRequestFullscreen) {
+          document.documentElement.msRequestFullscreen();
+        } else if (document.documentElement.mozRequestFullScreen) {
+          document.documentElement.mozRequestFullScreen();
+        } else if (document.documentElement.webkitRequestFullscreen) {
+          document.documentElement.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+        } else if (document.mozCancelFullScreen) {
+          document.mozCancelFullScreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    }
+
+    document.addEventListener("fullscreenchange", resizeCanvas);
+    document.addEventListener("webkitfullscreenchange", resizeCanvas);
+    document.addEventListener("mozfullscreenchange", resizeCanvas);
+    document.addEventListener("MSFullscreenChange", resizeCanvas);
+
+    const exactHTML = {
+      0:   { sin: '0', cos: '1', tan: '0', coord: '(1, 0)' },
+      30:  { sin: '<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             cos: '<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             tan: '<div class="frac"><span class="top">&radic;3</span><span class="bottom">3</span></div>', 
+             coord: '(<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>, <div class="frac"><span class="top">1</span><span class="bottom">2</span></div>)' },
+      45:  { sin: '<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             cos: '<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             tan: '1', 
+             coord: '(<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>, <div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>)' },
+      60:  { sin: '<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             cos: '<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             tan: '&radic;3', 
+             coord: '(<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>, <div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>)' },
+      90:  { sin: '1', cos: '0', tan: 'N.D.', coord: '(0, 1)' },
+      120: { sin: '<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             cos: '-<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             tan: '-&radic;3', 
+             coord: '(-<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>, <div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>)' },
+      135: { sin: '<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             cos: '-<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             tan: '-1', 
+             coord: '(-<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>, <div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>)' },
+      150: { sin: '<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             cos: '-<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             tan: '-<div class="frac"><span class="top">&radic;3</span><span class="bottom">3</span></div>', 
+             coord: '(-<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>, <div class="frac"><span class="top">1</span><span class="bottom">2</span></div>)' },
+      180: { sin: '0', cos: '-1', tan: '0', coord: '(-1, 0)' },
+      210: { sin: '-<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             cos: '-<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             tan: '<div class="frac"><span class="top">&radic;3</span><span class="bottom">3</span></div>', 
+             coord: '(-<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>, -<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>)' },
+      225: { sin: '-<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             cos: '-<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             tan: '1', 
+             coord: '(-<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>, -<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>)' },
+      240: { sin: '-<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             cos: '-<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             tan: '&radic;3', 
+             coord: '(-<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>, -<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>)' },
+      270: { sin: '-1', cos: '0', tan: 'N.D.', coord: '(0, -1)' },
+      300: { sin: '-<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             cos: '<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             tan: '-&radic;3', 
+             coord: '(<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>, -<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>)' },
+      315: { sin: '-<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             cos: '<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>', 
+             tan: '-1', 
+             coord: '(<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>, -<div class="frac"><span class="top">&radic;2</span><span class="bottom">2</span></div>)' },
+      330: { sin: '-<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>', 
+             cos: '<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>', 
+             tan: '-<div class="frac"><span class="top">&radic;3</span><span class="bottom">3</span></div>', 
+             coord: '(<div class="frac"><span class="top">&radic;3</span><span class="bottom">2</span></div>, -<div class="frac"><span class="top">1</span><span class="bottom">2</span></div>)' },
+      360: { sin: '0', cos: '1', tan: '0', coord: '(1, 0)' }
+    };
+
+    function showScreen(screen) {
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-circ').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+
+      document.getElementById('nav-home').className = "px-3 py-1.5 rounded-lg text-sm bg-slate-700 hover:bg-slate-600 transition";
+      document.getElementById('nav-circ').className = "px-3 py-1.5 rounded-lg text-sm bg-slate-700 hover:bg-slate-600 transition";
+      document.getElementById('nav-game').className = "px-3 py-1.5 rounded-lg text-sm bg-slate-700 hover:bg-slate-600 transition";
+
+      if(screen === 'home') {
+        document.getElementById('screen-home').classList.remove('hidden');
+        document.getElementById('nav-home').className = "px-3 py-1.5 rounded-lg text-sm bg-blue-600 font-semibold shadow";
+      } else if(screen === 'circ') {
+        document.getElementById('screen-circ').classList.remove('hidden');
+        document.getElementById('nav-circ').className = "px-3 py-1.5 rounded-lg text-sm bg-blue-600 font-semibold shadow";
+        resizeCanvas();
+      } else if(screen === 'game') {
+        document.getElementById('screen-game').classList.remove('hidden');
+        document.getElementById('nav-game').className = "px-3 py-1.5 rounded-lg text-sm bg-amber-600 font-semibold shadow";
+        renderLevelsMenu();
+      }
+    }
+
+    function setUnit(unit) {
+      unitMode = unit;
+      const btnDeg = document.getElementById('unit-deg');
+      const btnRad = document.getElementById('unit-rad');
+      const panelDeg = document.getElementById('panel-input-deg');
+      const panelRad = document.getElementById('panel-input-rad');
+
+      if (unit === 'deg') {
+        btnDeg.className = "px-3 py-1 rounded-md text-xs font-bold bg-white shadow text-slate-800";
+        btnRad.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-500";
+        panelDeg.classList.remove('hidden');
+        panelRad.classList.add('hidden');
+      } else {
+        btnRad.className = "px-3 py-1 rounded-md text-xs font-bold bg-white shadow text-slate-800";
+        btnDeg.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-500";
+        panelRad.classList.remove('hidden');
+        panelDeg.classList.add('hidden');
+        syncRadInputsFromAngle();
+      }
+      updateUI();
+    }
+
+    function syncRadInputsFromAngle() {
+      if (customRadFraction) {
+        document.getElementById('radNum').value = customRadFraction.num;
+        document.getElementById('radDen').value = customRadFraction.den;
+      } else {
+        const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+        const deg = Math.round(currentAngleDeg);
+        const divisor = gcd(Math.abs(deg), 180);
+        document.getElementById('radNum').value = deg / divisor;
+        document.getElementById('radDen').value = 180 / divisor;
+      }
+    }
+
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      const size = Math.min(container.clientWidth - 32, container.clientHeight - 32, 500);
+      const dpr = window.devicePixelRatio || 1;
+      
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+
+      ctx.scale(dpr, dpr);
+      draw();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function updateAngle(newAngle, fromCustomRad = false) {
+      currentAngleDeg = newAngle;
+      if (!fromCustomRad) {
+        customRadFraction = null;
+      }
+
+      if (slider.value != Math.round(currentAngleDeg)) {
+        slider.value = Math.max(-720, Math.min(720, Math.round(currentAngleDeg)));
+      }
+      if (document.activeElement !== input) {
+        input.value = Math.round(currentAngleDeg);
+      }
+      if (unitMode === 'rad' && document.activeElement !== document.getElementById('radNum') && document.activeElement !== document.getElementById('radDen')) {
+        syncRadInputsFromAngle();
+      }
+      updateUI();
+      draw();
+    }
+
+    slider.addEventListener('input', (e) => updateAngle(parseFloat(e.target.value)));
+    input.addEventListener('change', (e) => updateAngle(parseFloat(e.target.value) || 0));
+
+    function applyRadInput() {
+      const num = parseFloat(document.getElementById('radNum').value) || 0;
+      const den = parseFloat(document.getElementById('radDen').value) || 1;
+      customRadFraction = { num, den };
+      const deg = (num / den) * 180;
+      updateAngle(deg, true);
+    }
+
+    // Gestione Master Toggle
+    const masterToggle = document.getElementById('chk-toggle-all');
+    const visualFlags = document.querySelectorAll('.visual-flag');
+
+    masterToggle.addEventListener('change', (e) => {
+      const isChecked = e.target.checked;
+      visualFlags.forEach(chk => {
+        chk.checked = isChecked;
+      });
+      updateUI();
+      draw();
+    });
+
+    visualFlags.forEach(chk => {
+      chk.addEventListener('change', () => {
+        const allChecked = Array.from(visualFlags).every(f => f.checked);
+        masterToggle.checked = allChecked;
+        updateUI();
+        draw();
+      });
+    });
+
+    function getActiveSnaps(cx, cy, R) {
+      const uniqueAngles = new Set();
+      const check30 = document.getElementById('snap-30').checked;
+      const check45 = document.getElementById('snap-45').checked;
+      const check60 = document.getElementById('snap-60').checked;
+      const check90 = document.getElementById('snap-90').checked;
+
+      for (let a = 0; a < 360; a += 15) {
+        if (check30 && a % 30 === 0) uniqueAngles.add(a);
+        if (check45 && a % 45 === 0) uniqueAngles.add(a);
+        if (check60 && a % 60 === 0) uniqueAngles.add(a);
+        if (check90 && a % 90 === 0) uniqueAngles.add(a);
+      }
+
+      return Array.from(uniqueAngles).map(deg => {
+        const rad = deg * (Math.PI / 180);
+        return {
+          deg: deg,
+          x: cx + R * Math.cos(rad),
+          y: cy - R * Math.sin(rad)
+        };
+      });
+    }
+
+    function getAngleFromCoords(clientX, clientY, checkSnap = true) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const w = rect.width;
+      const h = rect.height;
+      const R = Math.min(w, h) * 0.38;
+
+      const mouseX = clientX - rect.left;
+      const mouseY = clientY - rect.top;
+
+      if (checkSnap) {
+        const snapPoints = getActiveSnaps(cx, cy, R);
+        for (let sp of snapPoints) {
+          const dist = Math.hypot(mouseX - sp.x, mouseY - sp.y);
+          if (dist < 22) {
+            const currentGiri = Math.trunc(currentAngleDeg / 360);
+            return currentGiri * 360 + (currentAngleDeg >= 0 ? sp.deg : -Math.abs(sp.deg));
+          }
+        }
+      }
+
+      const x = mouseX - cx;
+      const y = -(mouseY - cy);
+      let targetRad = Math.atan2(y, x);
+
+      let diffRad = targetRad - lastMouseRad;
+      if (diffRad > Math.PI) diffRad -= Math.PI * 2;
+      if (diffRad < -Math.PI) diffRad += Math.PI * 2;
+
+      lastMouseRad = targetRad;
+      const diffDeg = diffRad * (180 / Math.PI);
+      return currentAngleDeg + diffDeg;
+    }
+
+    canvas.addEventListener('mousedown', (e) => { 
+      isDragging = true; 
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      lastMouseRad = Math.atan2(-(e.clientY - rect.top - cy), e.clientX - rect.left - cx);
+      updateAngle(getAngleFromCoords(e.clientX, e.clientY)); 
+    });
+    window.addEventListener('mousemove', (e) => { 
+      if (isDragging) updateAngle(getAngleFromCoords(e.clientX, e.clientY)); 
+    });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    canvas.addEventListener('touchstart', (e) => { 
+      isDragging = true; 
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      lastMouseRad = Math.atan2(-(e.touches[0].clientY - rect.top - cy), e.touches[0].clientX - rect.left - cx);
+      updateAngle(getAngleFromCoords(e.touches[0].clientX, e.touches[0].clientY)); 
+    }, {passive: true});
+    window.addEventListener('touchmove', (e) => { 
+      if (isDragging) updateAngle(getAngleFromCoords(e.touches[0].clientX, e.touches[0].clientY)); 
+    }, {passive: true});
+    window.addEventListener('touchend', () => { isDragging = false; });
+
+    function degToRadHTML(deg) {
+      if (customRadFraction) {
+        const num = customRadFraction.num;
+        const den = customRadFraction.den;
+        if (num === 0) return "0";
+        if (den === 1) return `${num}&pi;`;
+        const numStr = num === 1 ? "&pi;" : (num === -1 ? "-&pi;" : `${num}&pi;`);
+        return `<div class="frac"><span class="top">${numStr}</span><span class="bottom">${den}</span></div>`;
+      }
+
+      const normalized = deg;
+      const rounded = Math.round(normalized);
+      const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+      if (rounded === 0) return "0";
+      
+      const divisor = gcd(Math.abs(rounded), 180);
+      const num = rounded / divisor;
+      const den = 180 / divisor;
+
+      const numStr = num === 1 ? "&pi;" : (num === -1 ? "-&pi;" : `${num}&pi;`);
+      if (den === 1) return numStr;
+      return `<div class="frac"><span class="top">${numStr}</span><span class="bottom">${den}</span></div>`;
+    }
+
+    function degToRadSimpleText(deg) {
+      const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+      const rounded = Math.round(deg);
+      if (rounded === 0) return "0";
+      const divisor = gcd(Math.abs(rounded), 180);
+      let num = rounded / divisor;
+      let den = 180 / divisor;
+
+      const numStr = num === 1 ? "π" : (num === -1 ? "-π" : `${num}π`);
+      return den === 1 ? numStr : `${numStr}/${den}`;
+    }
+
+    function updateUI() {
+      const rad = currentAngleDeg * (Math.PI / 180);
+      const cosVal = Math.cos(rad);
+      const sinVal = Math.sin(rad);
+      const tanVal = Math.abs(cosVal) < 1e-6 ? null : Math.tan(rad);
+
+      const showCos = document.getElementById('chk-cos').checked;
+      const showSin = document.getElementById('chk-sin').checked;
+      const showTan = document.getElementById('chk-tan').checked;
+
+      document.getElementById('box-cos').style.display = showCos ? 'flex' : 'none';
+      document.getElementById('box-sin').style.display = showSin ? 'flex' : 'none';
+      document.getElementById('box-tan').style.display = showTan ? 'flex' : 'none';
+
+      const cardValori = document.getElementById('card-valori');
+      if (!showCos && !showSin && !showTan) {
+        cardValori.classList.add('hidden');
+      } else {
+        cardValori.classList.remove('hidden');
+      }
+
+      const absDeg = Math.abs(currentAngleDeg);
+      const giri = Math.floor(absDeg / 360);
+      const restoDeg = Math.round(absDeg % 360);
+      const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+      
+      let extraText = "";
+      if (giri > 0) {
+        const sign = currentAngleDeg < 0 ? "-" : "";
+        let restoRadStr = "";
+        if (restoDeg > 0) {
+          const div = gcd(restoDeg, 180);
+          const rNum = restoDeg / div;
+          const rDen = 180 / div;
+          const rNumStr = rNum === 1 ? "π" : `${rNum}π`;
+          restoRadStr = rDen === 1 ? rNumStr : `${rNumStr}/${rDen}`;
+        }
+        extraText = `${sign}${giri} ${giri === 1 ? 'giro' : 'giri'} ${restoDeg > 0 ? (currentAngleDeg < 0 ? `- ${restoDeg}° (-${restoRadStr} rad)` : `+ ${restoDeg}° (+${restoRadStr} rad)`) : ""}`;
+      } else if (currentAngleDeg < 0) {
+        const posEquiv = (360 - (Math.abs(currentAngleDeg) % 360)) % 360;
+        extraText = `Eq. Positivo: ${posEquiv}°`;
+      } else {
+        extraText = `Angolo entro il 1° giro`;
+      }
+      document.getElementById('val-extra').innerText = extraText;
+
+      document.getElementById('top-deg').innerText = `${Math.round(currentAngleDeg)}°`;
+      document.getElementById('top-rad').innerHTML = `${degToRadHTML(currentAngleDeg)} rad`;
+
+      if (unitMode === 'deg') {
+        document.getElementById('val-primary').innerText = `${Math.round(currentAngleDeg)}°`;
+        document.getElementById('val-secondary').innerHTML = `(${degToRadHTML(currentAngleDeg)} rad)`;
+      } else {
+        document.getElementById('val-primary').innerHTML = `${degToRadHTML(currentAngleDeg)} rad`;
+        document.getElementById('val-secondary').innerText = `(${Math.round(currentAngleDeg)}°)`;
+      }
+
+      document.getElementById('val-cos').innerText = cosVal.toFixed(3);
+      document.getElementById('val-sin').innerText = sinVal.toFixed(3);
+      document.getElementById('val-tan').innerText = tanVal === null ? '∞' : tanVal.toFixed(3);
+
+      const normDeg = ((Math.round(currentAngleDeg) % 360) + 360) % 360;
+      const exact = exactHTML[normDeg];
+
+      if (exact) {
+        document.getElementById('exact-cos').innerHTML = exact.cos;
+        document.getElementById('exact-sin').innerHTML = exact.sin;
+        document.getElementById('exact-tan').innerHTML = exact.tan;
+        document.getElementById('exact-coord').innerHTML = exact.coord;
+      } else {
+        document.getElementById('exact-cos').innerText = cosVal.toFixed(3);
+        document.getElementById('exact-sin').innerText = sinVal.toFixed(3);
+        document.getElementById('exact-tan').innerText = tanVal === null ? '∞' : tanVal.toFixed(3);
+        document.getElementById('exact-coord').innerText = `(${cosVal.toFixed(2)}, ${sinVal.toFixed(2)})`;
+      }
+    }
+
+    function draw() {
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+      const cx = w / 2;
+      const cy = h / 2;
+      const R = Math.min(w, h) * 0.38;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+      ctx.moveTo(cx, 0); ctx.lineTo(cx, h);
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = '12px sans-serif';
+      ctx.fillText('x', w - 15, cy - 8);
+      ctx.fillText('y', cx + 8, 15);
+
+      if (document.getElementById('chk-labels-unit').checked) {
+        ctx.fillStyle = '#1E293B';
+        ctx.font = 'bold 11px sans-serif';
+        
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('1', cx + R + 6, cy);
+
+        ctx.textAlign = 'right';
+        ctx.fillText('-1', cx - R - 6, cy);
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('1', cx - 8, cy - R - 2);
+
+        ctx.textBaseline = 'top';
+        ctx.fillText('-1', cx - 8, cy + R + 4);
+      }
+
+      if (document.getElementById('chk-labels-notable').checked) {
+        ctx.fillStyle = '#64748B';
+        ctx.font = '10px sans-serif';
+        const notable = [
+          { val: 0.5, str: '1/2' },
+          { val: Math.SQRT2 / 2, str: '√2/2' },
+          { val: Math.sqrt(3) / 2, str: '√3/2' },
+          { val: -0.5, str: '-1/2' },
+          { val: -Math.SQRT2 / 2, str: '-√2/2' },
+          { val: -Math.sqrt(3) / 2, str: '-√3/2' }
+        ];
+
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        notable.forEach(item => {
+          const tx = cx + item.val * R;
+          ctx.beginPath();
+          ctx.moveTo(tx, cy - 3);
+          ctx.lineTo(tx, cy + 3);
+          ctx.stroke();
+          ctx.fillText(item.str, tx, cy + 5);
+        });
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        notable.forEach(item => {
+          const ty = cy - item.val * R;
+          ctx.beginPath();
+          ctx.moveTo(cx - 3, ty);
+          ctx.lineTo(cx + 3, ty);
+          ctx.stroke();
+          ctx.fillText(item.str, cx - 5, ty);
+        });
+      }
+
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const snapPoints = getActiveSnaps(cx, cy, R);
+      if (document.getElementById('chk-lines').checked) {
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        snapPoints.forEach(sp => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(sp.x, sp.y);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+      }
+
+      const showSnapDeg = document.getElementById('chk-snap-deg-labels').checked;
+      const showSnapRad = document.getElementById('chk-snap-rad-labels').checked;
+
+      snapPoints.forEach(sp => {
+        ctx.fillStyle = '#64748B';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (showSnapDeg || showSnapRad) {
+          const aRad = sp.deg * (Math.PI / 180);
+          const offsetR = R + 18;
+          const lx = cx + offsetR * Math.cos(aRad);
+          const ly = cy - offsetR * Math.sin(aRad);
+
+          ctx.fillStyle = '#334155';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          let labelText = '';
+          if (showSnapDeg && showSnapRad) {
+            labelText = `${sp.deg}° (${degToRadSimpleText(sp.deg)})`;
+          } else if (showSnapDeg) {
+            labelText = `${sp.deg}°`;
+          } else if (showSnapRad) {
+            labelText = degToRadSimpleText(sp.deg);
+          }
+
+          ctx.fillText(labelText, lx, ly);
+        }
+      });
+
+      const rad = currentAngleDeg * (Math.PI / 180);
+      const px = cx + R * Math.cos(rad);
+      const py = cy - R * Math.sin(rad);
+
+      const isNegative = currentAngleDeg < 0;
+      const totalAngleRad = Math.abs(rad);
+      const baseRadius = R * 0.18;
+      const stepRadius = 6;
+
+      const angleColor = isNegative ? '#D946EF' : '#10B981';
+      const angleFill = isNegative ? 'rgba(217, 70, 239, 0.15)' : 'rgba(16, 185, 129, 0.15)';
+
+      ctx.strokeStyle = angleColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+
+      if (totalAngleRad <= Math.PI * 2) {
+        ctx.fillStyle = angleFill;
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, baseRadius, 0, -rad, isNegative ? false : true);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseRadius, 0, -rad, isNegative ? false : true);
+        ctx.stroke();
+      } else {
+        const steps = 100;
+        for (let i = 0; i <= steps; i++) {
+          const currentRad = (totalAngleRad * (i / steps));
+          const rSpiral = baseRadius + (currentRad / (Math.PI * 2)) * stepRadius;
+          const drawRad = isNegative ? currentRad : -currentRad;
+          const sx = cx + rSpiral * Math.cos(drawRad);
+          const sy = cy + rSpiral * Math.sin(drawRad);
+
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      const midRad = rad / 2;
+      const labelRadius = baseRadius + (totalAngleRad > Math.PI * 2 ? (totalAngleRad / (Math.PI * 2)) * stepRadius + 12 : 14);
+      const labelX = cx + labelRadius * Math.cos(-midRad);
+      const labelY = cy + labelRadius * Math.sin(-midRad);
+      ctx.fillStyle = '#1E293B';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('α', labelX - 4, labelY + 4);
+
+      ctx.strokeStyle = '#1E293B';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+
+      if (document.getElementById('chk-radius').checked) {
+        const midR = R * 0.55;
+        const rx = cx + midR * Math.cos(rad);
+        const ry = cy - midR * Math.sin(rad);
+        
+        ctx.save();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 4;
+        ctx.fillText('1', rx - 4, ry - 8);
+        ctx.restore();
+      }
+
+      if (document.getElementById('chk-cos').checked) {
+        ctx.strokeStyle = '#2563EB';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, cy);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(37, 99, 235, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (document.getElementById('chk-sin').checked) {
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(px, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(cx, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (document.getElementById('chk-tan').checked) {
+        const cosVal = Math.cos(rad);
+        if (Math.abs(cosVal) > 1e-4) {
+          const tanVal = Math.tan(rad);
+          const tanY = cy - R * tanVal;
+          const tanX = cx + R;
+
+          ctx.strokeStyle = '#D97706';
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(tanX, cy);
+          ctx.lineTo(tanX, tanY);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tanX, tanY);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(tanX, tanY);
+          ctx.lineTo(cx, tanY);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#D97706';
+          ctx.beginPath();
+          ctx.arc(tanX, tanY, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = '#2563EB';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+
+    /* ========================================================
+       MOTORE DI GIOCO (11 LIVELLI CON LOCALSTORAGE & NO REPEAT)
+       ======================================================== */
+    const levelsConfig = [
+      { id: 1, name: "Puntamento Gradi Cardinali", desc: "Cardinalità ed estensioni fino a 1080° e negativi (Fig. 1)", type: "point_deg", style: "fig1" },
+      { id: 2, name: "Puntamento Radianti Base", desc: "Angoli cardinali e negativi in radianti (Fig. 1)", type: "point_rad", style: "fig1" },
+      { id: 3, name: "Riconoscimento Gradi Base", desc: "Indica i gradi (gestisce periodicità e segni)", type: "read_deg", style: "fig1" },
+      { id: 4, name: "Riconoscimento Radianti Base", desc: "Indica i radianti dei cardinali (Fig. 1)", type: "read_rad", style: "fig1" },
+      { id: 5, name: "Puntamento Avanzato Gradi", desc: "Multipli di 30°, 45°, 60° positivi e negativi (Fig. 2)", type: "point_deg", style: "fig2" },
+      { id: 6, name: "Puntamento Avanzato Radianti", desc: "Multipli notevoli in radianti (Fig. 2)", type: "point_rad", style: "fig2" },
+      { id: 7, name: "Riconoscimento Avanzato Gradi", desc: "Leggi i gradi sulla griglia completa", type: "read_deg", style: "fig2" },
+      { id: 8, name: "Riconoscimento Avanzato Radianti", desc: "Leggi i radianti sulla griglia completa", type: "read_rad", style: "fig2" },
+      { id: 9, name: "Giri ed Angoli Negativi", desc: "Oltre 360° e angoli negativi complessi", type: "point_mixed", style: "fig2" },
+      { id: 10, name: "Conversione da Radianti a Gradi", desc: "Traduci i radianti in gradi", type: "conv_rad_deg", style: "none" },
+      { id: 11, name: "Conversione da Gradi a Radianti", desc: "Traduci i gradi in radianti", type: "conv_deg_rad", style: "none" }
+    ];
+
+    // Di default blocca i livelli (parte dal livello 1 sbloccato)
+    let unlockedLevel = parseInt(localStorage.getItem('gonio_unlocked') || '1');
+    let activeLevel = null;
+    let gameStreak = 0;
+    let gameErrors = 0;
+    let currentQuestion = null;
+    let gameSelectedDeg = 0;
+    let questionQueue = [];
+
+    const gameCanvas = document.getElementById('gameCanvas');
+    const gCtx = gameCanvas.getContext('2d');
+
+    function showFeedback(msg, isSuccess) {
+      const banner = document.getElementById('feedback-banner');
+      banner.innerText = msg;
+      banner.className = `fixed top-20 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-2xl shadow-2xl text-white font-extrabold text-lg transition-all duration-300 ${isSuccess ? 'bg-emerald-600' : 'bg-rose-600'}`;
+      banner.classList.remove('hidden');
+      setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 1600);
+    }
+
+    function unlockAllLevels() {
+      unlockedLevel = 11;
+      localStorage.setItem('gonio_unlocked', '11');
+      renderLevelsMenu();
+      showFeedback("Tutti i livelli sbloccati! 🔓", true);
+    }
+
+    function resetProgress() {
+      if (confirm("Vuoi azzerare tutti i progressi e ricominciare dal livello 1?")) {
+        localStorage.setItem('gonio_unlocked', '1');
+        unlockedLevel = 1;
+        renderLevelsMenu();
+        showFeedback("Progressi azzerati!", true);
+      }
+    }
+
+    function renderLevelsMenu() {
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = '';
+
+      levelsConfig.forEach(lvl => {
+        const isUnlocked = lvl.id <= unlockedLevel;
+        const card = document.createElement('div');
+        card.className = `p-5 rounded-2xl border-2 flex flex-col justify-between transition ${
+          isUnlocked 
+            ? 'bg-white border-slate-200 hover:border-amber-500 shadow-md cursor-pointer group' 
+            : 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
+        }`;
+        
+        card.innerHTML = `
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-black uppercase tracking-wider ${isUnlocked ? 'text-amber-600' : 'text-slate-400'}">Livello ${lvl.id}</span>
+              ${isUnlocked ? '<span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">Sbloccato</span>' : '<span class="text-xs bg-slate-200 text-slate-600 font-bold px-2 py-0.5 rounded-full">Bloccato 🔒</span>'}
+            </div>
+            <h3 class="text-base font-bold text-slate-900 group-hover:text-amber-600 transition mb-1">${lvl.name}</h3>
+            <p class="text-xs text-slate-500">${lvl.desc}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t flex justify-between items-center text-xs font-semibold text-slate-600">
+            <span>Obiettivo: 5 di fila</span>
+            <span>${isUnlocked ? 'Gioca &rarr;' : ''}</span>
+          </div>
+        `;
+
+        if (isUnlocked) {
+          card.onclick = () => startLevel(lvl.id);
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function startLevel(id) {
+      activeLevel = levelsConfig.find(l => l.id === id);
+      gameStreak = 0;
+      gameErrors = 0;
+
+      questionQueue = generateUniqueQuestionsForLevel(activeLevel);
+
+      document.getElementById('game-menu').classList.add('hidden');
+      document.getElementById('game-play').classList.remove('hidden');
+      document.getElementById('game-level-title').innerText = `Livello ${activeLevel.id}: ${activeLevel.name}`;
+
+      resizeGameCanvas();
+      nextQuestion();
+    }
+
+    function exitGameLevel() {
+      document.getElementById('game-play').classList.add('hidden');
+      document.getElementById('game-menu').classList.remove('hidden');
+      renderLevelsMenu();
+    }
+
+    function generateUniqueQuestionsForLevel(lvl) {
+      let pool = [];
+      if (lvl.id === 1 || lvl.id === 2 || lvl.id === 3 || lvl.id === 4) {
+        pool = [-360, -270, -180, -90, 0, 90, 180, 270, 360, 450, 540, 720, 900, 1080];
+      } else if (lvl.id === 5 || lvl.id === 6 || lvl.id === 7 || lvl.id === 8) {
+        pool = [-330, -315, -300, -270, -240, -225, -210, -180, -150, -135, -120, -90, -60, -45, -30, 0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 390, 420, 450];
+      } else if (lvl.id === 9) {
+        pool = [-720, -450, -315, -270, -150, 390, 420, 450, 720, 810, 1080];
+      } else if (lvl.id === 10 || lvl.id === 11) {
+        pool = [-300, -225, -150, -90, 0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360];
+      }
+
+      let shuffled = [...pool].sort(() => 0.5 - Math.random());
+      return shuffled.slice(0, 5);
+    }
+
+    function resizeGameCanvas() {
+      const size = 320;
+      const dpr = window.devicePixelRatio || 1;
+      gameCanvas.width = size * dpr;
+      gameCanvas.height = size * dpr;
+      gameCanvas.style.width = `${size}px`;
+      gameCanvas.style.height = `${size}px`;
+      gCtx.scale(dpr, dpr);
+    }
+
+    function nextQuestion() {
+      document.getElementById('game-streak').innerText = gameStreak;
+      document.getElementById('game-errors').innerText = gameErrors;
+
+      if (questionQueue.length === 0) {
+        questionQueue = generateUniqueQuestionsForLevel(activeLevel);
+      }
+
+      const targetDeg = questionQueue.pop();
+      currentQuestion = { deg: targetDeg };
+
+      const canvasContainer = document.getElementById('game-canvas-container');
+      const inputContainer = document.getElementById('game-input-container');
+      const actionContainer = document.getElementById('game-action-container');
+      const promptText = document.getElementById('game-prompt-text');
+
+      const inputDegGroup = document.getElementById('input-group-deg');
+      const inputRadGroup = document.getElementById('input-group-rad');
+
+      inputDegGroup.classList.add('hidden');
+      inputRadGroup.classList.add('hidden');
+      inputContainer.classList.add('hidden');
+      canvasContainer.classList.add('hidden');
+      actionContainer.classList.remove('hidden');
+
+      if (activeLevel.type === 'point_deg') {
+        canvasContainer.classList.remove('hidden');
+        promptText.innerHTML = `Trascina e posiziona il punto sull'angolo: <strong class="text-blue-600">${targetDeg}°</strong>`;
+        gameSelectedDeg = 0;
+        drawGameCanvas(0, activeLevel.style, null);
+      } else if (activeLevel.type === 'point_rad') {
+        canvasContainer.classList.remove('hidden');
+        promptText.innerHTML = `Trascina e posiziona il punto sull'angolo: <strong class="text-blue-600">${degToRadSimpleText(targetDeg)} rad</strong>`;
+        gameSelectedDeg = 0;
+        drawGameCanvas(0, activeLevel.style, null);
+      } else if (activeLevel.type === 'point_mixed') {
+        canvasContainer.classList.remove('hidden');
+        promptText.innerHTML = `Trascina e posiziona il punto sull'angolo: <strong class="text-blue-600">${targetDeg}°</strong>`;
+        gameSelectedDeg = 0;
+        drawGameCanvas(0, activeLevel.style, null);
+      } else if (activeLevel.type === 'read_deg') {
+        canvasContainer.classList.remove('hidden');
+        actionContainer.classList.add('hidden');
+        inputContainer.classList.remove('hidden');
+        inputDegGroup.classList.remove('hidden');
+        promptText.innerHTML = `Quanti gradi misura l'angolo evidenziato?`;
+        document.getElementById('answerDeg').value = '';
+        drawGameCanvas(targetDeg, activeLevel.style, targetDeg);
+      } else if (activeLevel.type === 'read_rad') {
+        canvasContainer.classList.remove('hidden');
+        actionContainer.classList.add('hidden');
+        inputContainer.classList.remove('hidden');
+        inputRadGroup.classList.remove('hidden');
+        promptText.innerHTML = `Quanto misura in radianti l'angolo evidenziato?`;
+        document.getElementById('ansRadNum').value = '';
+        document.getElementById('ansRadDen').value = '';
+        drawGameCanvas(targetDeg, activeLevel.style, targetDeg);
+      } else if (activeLevel.id === 10) {
+        canvasContainer.classList.add('hidden');
+        actionContainer.classList.add('hidden');
+        inputContainer.classList.remove('hidden');
+        inputDegGroup.classList.remove('hidden');
+        promptText.innerHTML = `Traduci in gradi: <strong class="text-blue-600">${degToRadSimpleText(targetDeg)} rad</strong>`;
+        document.getElementById('answerDeg').value = '';
+      } else if (activeLevel.id === 11) {
+        canvasContainer.classList.add('hidden');
+        actionContainer.classList.add('hidden');
+        inputContainer.classList.remove('hidden');
+        inputRadGroup.classList.remove('hidden');
+        promptText.innerHTML = `Traduci in radianti: <strong class="text-blue-600">${targetDeg}°</strong>`;
+        document.getElementById('ansRadNum').value = '';
+        document.getElementById('ansRadDen').value = '';
+      }
+    }
+
+    let isGameDragging = false;
+    gameCanvas.addEventListener('mousedown', (e) => {
+      if (activeLevel.type.startsWith('point')) {
+        isGameDragging = true;
+        updateGamePointer(e.clientX, e.clientY);
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (isGameDragging) updateGamePointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', () => { isGameDragging = false; });
+
+    gameCanvas.addEventListener('touchstart', (e) => {
+      if (activeLevel.type.startsWith('point')) {
+        isGameDragging = true;
+        updateGamePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, {passive: true});
+    window.addEventListener('touchmove', (e) => {
+      if (isGameDragging) updateGamePointer(e.touches[0].clientX, e.touches[0].clientY);
+    }, {passive: true});
+    window.addEventListener('touchend', () => { isGameDragging = false; });
+
+    function updateGamePointer(clientX, clientY) {
+      const rect = gameCanvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const x = clientX - rect.left - cx;
+      const y = -(clientY - rect.top - cy);
+      let rad = Math.atan2(y, x);
+      let deg = rad * (180 / Math.PI);
+      if (deg < 0) deg += 360;
+
+      // Snapping esteso a tutti i punti notevoli visibili (inclusi 45°, 135°, 225°, 315°)
+      let validAngles = activeLevel.style === 'fig1' 
+        ? [0, 90, 180, 270] 
+        : [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
+
+      let closestAngle = validAngles.reduce((prev, curr) => {
+        let diffPrev = Math.abs(deg - prev);
+        let diffCurr = Math.abs(deg - curr);
+        return diffCurr < diffPrev ? curr : prev;
+      });
+
+      gameSelectedDeg = closestAngle;
+      drawGameCanvas(gameSelectedDeg, activeLevel.style, null);
+    }
+
+    function drawGameCanvas(deg, style, highlightDeg) {
+      const w = gameCanvas.width / (window.devicePixelRatio || 1);
+      const h = gameCanvas.height / (window.devicePixelRatio || 1);
+      const cx = w / 2;
+      const cy = h / 2;
+      const R = w * 0.38;
+
+      gCtx.clearRect(0, 0, w, h);
+
+      gCtx.strokeStyle = '#CBD5E1';
+      gCtx.lineWidth = 1.5;
+      gCtx.beginPath();
+      gCtx.moveTo(0, cy); gCtx.lineTo(w, cy);
+      gCtx.moveTo(cx, 0); gCtx.lineTo(cx, h);
+      gCtx.stroke();
+
+      gCtx.fillStyle = '#64748B';
+      gCtx.font = '11px sans-serif';
+      gCtx.fillText('x', w - 12, cy - 6);
+      gCtx.fillText('y', cx + 6, 12);
+
+      gCtx.strokeStyle = '#1E293B';
+      gCtx.lineWidth = 2.5;
+      gCtx.beginPath();
+      gCtx.arc(cx, cy, R, 0, Math.PI * 2);
+      gCtx.stroke();
+
+      let stepAngles = style === 'fig1' ? [0, 90, 180, 270] : [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330];
+      
+      if (style === 'fig2') {
+        gCtx.strokeStyle = '#94A3B8';
+        gCtx.lineWidth = 1;
+        gCtx.setLineDash([2, 2]);
+        stepAngles.forEach(a => {
+          let ar = a * (Math.PI / 180);
+          gCtx.beginPath();
+          gCtx.moveTo(cx, cy);
+          gCtx.lineTo(cx + R * Math.cos(ar), cy - R * Math.sin(ar));
+          gCtx.stroke();
+        });
+        gCtx.setLineDash([]);
+      }
+
+      stepAngles.forEach(a => {
+        let ar = a * (Math.PI / 180);
+        let px = cx + R * Math.cos(ar);
+        let py = cy - R * Math.sin(ar);
+        gCtx.fillStyle = '#64748B';
+        gCtx.strokeStyle = '#FFFFFF';
+        gCtx.lineWidth = 1.5;
+        gCtx.beginPath();
+        gCtx.arc(px, py, 5, 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.stroke();
+      });
+
+      if (highlightDeg !== null && highlightDeg !== undefined) {
+        let ar = highlightDeg * (Math.PI / 180);
+        let px = cx + R * Math.cos(ar);
+        let py = cy - R * Math.sin(ar);
+        gCtx.strokeStyle = '#10B981';
+        gCtx.lineWidth = 2;
+        gCtx.beginPath();
+        gCtx.moveTo(cx, cy);
+        gCtx.lineTo(px, py);
+        gCtx.stroke();
+
+        gCtx.fillStyle = '#10B981';
+        gCtx.beginPath();
+        gCtx.arc(px, py, 7, 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.stroke();
+      } else if (activeLevel.type.startsWith('point')) {
+        let ar = deg * (Math.PI / 180);
+        let px = cx + R * Math.cos(ar);
+        let py = cy - R * Math.sin(ar);
+        gCtx.strokeStyle = '#2563EB';
+        gCtx.lineWidth = 2;
+        gCtx.beginPath();
+        gCtx.moveTo(cx, cy);
+        gCtx.lineTo(px, py);
+        gCtx.stroke();
+
+        gCtx.fillStyle = '#2563EB';
+        gCtx.beginPath();
+        gCtx.arc(px, py, 7, 0, Math.PI * 2);
+        gCtx.fill();
+        gCtx.stroke();
+      }
+    }
+
+    function submitPositionAnswer() {
+      let correctDeg = ((currentQuestion.deg % 360) + 360) % 360;
+      let selected = ((gameSelectedDeg % 360) + 360) % 360;
+
+      if (selected === correctDeg) {
+        handleCorrect();
+      } else {
+        handleError();
+      }
+    }
+
+    function submitAnswer() {
+      let isCorrect = false;
+
+      if (activeLevel.type === 'read_deg' || activeLevel.id === 10) {
+        let val = parseInt(document.getElementById('answerDeg').value);
+        let targetNorm = ((currentQuestion.deg % 360) + 360) % 360;
+        let valNorm = ((val % 360) + 360) % 360;
+        if (val === currentQuestion.deg || valNorm === targetNorm) {
+          isCorrect = true;
+        }
+      } else if (activeLevel.type === 'read_rad' || activeLevel.id === 11) {
+        let num = parseInt(document.getElementById('ansRadNum').value);
+        let den = parseInt(document.getElementById('ansRadDen').value);
+        if (isNaN(num) || isNaN(den) || den === 0) {
+          showFeedback("Inserisci valori validi!", false);
+          return;
+        }
+        
+        let userRadValue = num / den;
+        let targetRadValue = currentQuestion.deg / 180;
+        let diff = Math.abs(userRadValue - targetRadValue);
+
+        if (Math.abs(diff % 2) < 1e-5 || Math.abs((diff % 2) - 2) < 1e-5) {
+          isCorrect = true;
+        }
+      }
+
+      if (isCorrect) {
+        handleCorrect();
+      } else {
+        handleError();
+      }
+    }
+
+    function handleCorrect() {
+      gameStreak++;
+      if (gameStreak >= 5) {
+        showFeedback(`Livello ${activeLevel.id} Superato! 🎉`, true);
+        if (activeLevel.id === unlockedLevel && unlockedLevel < levelsConfig.length) {
+          unlockedLevel++;
+          localStorage.setItem('gonio_unlocked', unlockedLevel);
+        }
+        setTimeout(exitGameLevel, 1200);
+      } else {
+        showFeedback("Risposta Esatta! 👍", true);
+        nextQuestion();
+      }
+    }
+
+    function handleError() {
+      gameErrors++;
+      if (gameErrors >= 3) {
+        showFeedback("3 errori! Riavvio del livello.", false);
+        setTimeout(() => startLevel(activeLevel.id), 1200);
+      } else {
+        showFeedback(`Errore! Rimangono ${3 - gameErrors} tentativi.`, false);
+        document.getElementById('game-errors').innerText = gameErrors;
+      }
+    }
+
+    showScreen('home');
+    updateUI();
+  </script>
+</body>
+</html>
