@@ -15,26 +15,28 @@
             background-color: #12131a;
             color: #e0e0e0;
             display: flex;
-            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
             overflow: hidden;
         }
 
-        /* SIDEBAR SINISTRA: CONTROLLI E GIOCO */
+        /* SIDEBAR CONTROLLI E GIOCO */
         .sidebar {
-            width: 360px;
+            width: 340px;
+            flex-shrink: 0;
             background: #191c24;
             border-right: 2px solid rgba(255, 255, 255, 0.1);
             display: flex;
             flex-direction: column;
-            padding: 16px;
-            gap: 14px;
+            padding: 14px;
+            gap: 12px;
             box-shadow: 5px 0 25px rgba(0,0,0,0.5);
             z-index: 10;
             overflow-y: auto;
         }
 
         h1 {
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             color: #4da6ff;
             text-transform: uppercase;
             letter-spacing: 1px;
@@ -47,8 +49,8 @@
         .status-card {
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 10px;
-            padding: 10px;
+            border-radius: 8px;
+            padding: 8px 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -57,12 +59,12 @@
             text-align: center;
         }
         .stat-label {
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             color: #aaaaaa;
             text-transform: uppercase;
         }
         .stat-val {
-            font-size: 1.2rem;
+            font-size: 1.1rem;
             font-weight: bold;
             color: #00d2ff;
         }
@@ -77,13 +79,14 @@
             background: #2a2e3d;
             color: #ccc;
             border: 1px solid #4a5068;
-            padding: 8px 4px;
+            padding: 8px 6px;
             border-radius: 6px;
-            font-size: 0.75rem;
+            font-size: 0.78rem;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
             text-align: center;
+            touch-action: manipulation;
         }
         .btn-mode.active {
             background: #00b4d8;
@@ -95,18 +98,18 @@
         .target-box {
             background: #0f1016;
             border: 2px solid #ff0055;
-            border-radius: 10px;
-            padding: 12px;
+            border-radius: 8px;
+            padding: 10px;
             text-align: center;
         }
         .target-title {
-            font-size: 0.75rem;
+            font-size: 0.7rem;
             color: #aaa;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
             text-transform: uppercase;
         }
         .target-eq {
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: bold;
             color: #ff0055;
             font-family: 'Courier New', Courier, monospace;
@@ -116,8 +119,8 @@
         .control-section {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            padding: 12px;
+            border-radius: 8px;
+            padding: 10px 12px;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -126,23 +129,27 @@
         .control-group {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
         }
         label {
             font-size: 0.8rem;
             color: #bbb;
             display: flex;
             justify-content: space-between;
+            gap: 8px;
         }
         label span {
             color: #fff;
             font-weight: bold;
+            white-space: nowrap;
         }
 
         input[type=range] {
             width: 100%;
+            height: 22px;
             accent-color: #00d2ff;
             cursor: pointer;
+            touch-action: pan-y;
         }
 
         /* PULSANTI AZIONE */
@@ -151,13 +158,14 @@
             color: #12131a;
             border: none;
             padding: 10px;
-            border-radius: 8px;
+            border-radius: 7px;
             font-weight: bold;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             cursor: pointer;
             transition: background 0.2s;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            touch-action: manipulation;
         }
         .action-btn:hover {
             background: #74c69d;
@@ -174,41 +182,47 @@
             border-left: 3px solid #00d2ff;
         }
 
-        /* AREA CANVAS CENTRALE */
+        /* AREA CANVAS */
         #view-container {
             flex: 1;
-            height: 100%;
+            min-width: 0;
+            min-height: 0;
             position: relative;
             background: #0b0c10;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 12px;
         }
 
         canvas {
             background: #0f1016;
-            box-shadow: 0 0 30px rgba(0,0,0,0.8);
-            border-radius: 12px;
+            box-shadow: 0 0 25px rgba(0,0,0,0.8);
+            border-radius: 10px;
+            touch-action: none;
+            display: block;
         }
 
         /* NOTIFICHE FEEDBACK */
         #feedback-toast {
-            position: absolute;
-            top: 25px;
+            position: fixed;
+            top: 14px;
             left: 50%;
             transform: translateX(-50%);
-            padding: 10px 24px;
-            border-radius: 20px;
-            font-size: 1.1rem;
+            padding: 8px 18px;
+            border-radius: 18px;
+            font-size: 0.95rem;
             font-weight: bold;
             pointer-events: none;
             opacity: 0;
             transition: opacity 0.3s, transform 0.3s;
             z-index: 100;
+            max-width: 90vw;
+            text-align: center;
         }
         #feedback-toast.show {
             opacity: 1;
-            transform: translateX(-50%) translateY(5px);
+            transform: translateX(-50%) translateY(4px);
         }
         .toast-success {
             background: #2a9d8f;
@@ -219,6 +233,87 @@
             background: #e76f51;
             color: #fff;
             box-shadow: 0 0 15px rgba(231, 111, 81, 0.5);
+        }
+
+        /* ADATTAMENTO SMARTPHONE: UN'UNICA FACCIATA SENZA SCROLL */
+        @media (max-width: 820px) {
+            body {
+                flex-direction: column;
+                height: 100dvh;
+                overflow: hidden;
+            }
+            .sidebar {
+                width: 100%;
+                flex-shrink: 0;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+                padding: 6px 8px;
+                gap: 5px;
+                overflow-y: visible;
+                box-shadow: 0 3px 12px rgba(0,0,0,0.45);
+            }
+            h1, .math-legend {
+                display: none;
+            }
+            .status-card {
+                padding: 3px 8px;
+                border-radius: 6px;
+            }
+            .stat-label {
+                font-size: 0.58rem;
+            }
+            .stat-val {
+                font-size: 0.9rem;
+            }
+            .mode-selector {
+                gap: 4px;
+            }
+            .btn-mode {
+                padding: 5px 4px;
+                font-size: 0.72rem;
+            }
+            .target-box {
+                padding: 4px 8px;
+                border-radius: 6px;
+                border-width: 1.5px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .target-title {
+                font-size: 0.65rem;
+                margin-bottom: 0;
+                text-align: left;
+            }
+            .target-eq {
+                font-size: 1.05rem;
+            }
+            .control-section {
+                padding: 6px 8px;
+                gap: 5px;
+                border-radius: 6px;
+            }
+            .control-group {
+                gap: 1px;
+            }
+            label {
+                font-size: 0.72rem;
+            }
+            input[type=range] {
+                height: 16px;
+            }
+            .action-btn {
+                padding: 6px;
+                font-size: 0.75rem;
+                border-radius: 6px;
+            }
+            #view-container {
+                width: 100%;
+                flex: 1;
+                min-height: 0;
+                padding: 4px 6px 6px 6px;
+            }
         }
     </style>
 </head>
@@ -258,7 +353,7 @@
         <!-- CONTROLLI UTENTE -->
         <div class="control-section">
             <div class="control-group" id="m-control">
-                <label>Coefficiente angolare (m = Δy/Δx): <span id="m-val-label">1</span></label>
+                <label>Coeff. angolare (m): <span id="m-val-label">1</span></label>
                 <input type="range" id="m-slider" min="-5" max="5" step="0.5" value="1">
             </div>
 
@@ -279,7 +374,7 @@
 
     <!-- CANVAS VISTA GRAFICA -->
     <div id="view-container">
-        <canvas id="cartesianCanvas" width="650" height="650"></canvas>
+        <canvas id="cartesianCanvas" width="600" height="600"></canvas>
         <div id="feedback-toast"></div>
     </div>
 
@@ -299,17 +394,43 @@
         let userQ = 0;
 
         // Stato trascinamento punti su piano (Modalità DRAW)
-        let dragPoint = null; // 'P1' (Ordinata all'origine q) o 'P2' (Secondo punto per il coefficiente angolare)
+        let dragPoint = null;
         let userP1 = { x: 0, y: 0 };
         let userP2 = { x: 1, y: 1 };
 
         // --- SETUP CANVAS E PIANO CARTESIANO ---
         const canvas = document.getElementById('cartesianCanvas');
         const ctx = canvas.getContext('2d');
+        const viewContainer = document.getElementById('view-container');
         const gridUnits = 14; // Da -7 a +7 su entrambi gli assi
         let unitPx = canvas.width / gridUnits;
-        const originX = canvas.width / 2;
-        const originY = canvas.height / 2;
+        let originX = canvas.width / 2;
+        let originY = canvas.height / 2;
+
+        function resizeCanvas() {
+            const rect = viewContainer.getBoundingClientRect();
+            const styles = getComputedStyle(viewContainer);
+            const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+            const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+            const availW = rect.width - padX;
+            const availH = rect.height - padY;
+
+            const size = Math.max(180, Math.floor(Math.min(availW, availH)));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.style.width = `${size}px`;
+            canvas.style.height = `${size}px`;
+            canvas.width = Math.round(size * dpr);
+            canvas.height = Math.round(size * dpr);
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            unitPx = size / gridUnits;
+            originX = size / 2;
+            originY = size / 2;
+
+            render();
+        }
 
         // --- CONVERSIONE COORDINATE ---
         function toCanvasX(x) { return originX + x * unitPx; }
@@ -321,8 +442,11 @@
         window.onload = () => {
             setupEventListeners();
             generateNewChallenge();
-            render();
+            resizeCanvas();
+            requestAnimationFrame(resizeCanvas);
         };
+
+        window.addEventListener('resize', resizeCanvas);
 
         function setupEventListeners() {
             document.getElementById('m-slider').addEventListener('input', (e) => {
@@ -339,10 +463,10 @@
                 render();
             });
 
-            // Gestione Drag and Drop dei punti sul Canvas (solo in modalità DRAW)
-            canvas.addEventListener('mousedown', onMouseDown);
-            canvas.addEventListener('mousemove', onMouseMove);
-            canvas.addEventListener('mouseup', onMouseUp);
+            canvas.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
         }
 
         function updatePointsFromMQ() {
@@ -351,15 +475,17 @@
         }
 
         function updateMQFromPoints() {
-            userP1.x = 0; // P1 vincolato all'asse Y
-            userP1.y = Math.round(userP1.y * 2) / 2;
+            userP1.x = 0;
+            userP1.y = Math.max(-6, Math.min(6, Math.round(userP1.y * 2) / 2));
 
-            userP2.x = Math.round(userP2.x * 2) / 2;
+            userP2.x = Math.max(-6, Math.min(6, Math.round(userP2.x * 2) / 2));
             if (userP2.x === 0) userP2.x = 1;
-            userP2.y = Math.round(userP2.y * 2) / 2;
+            userP2.y = Math.max(-7, Math.min(7, Math.round(userP2.y * 2) / 2));
 
             userQ = userP1.y;
-            userM = (userP2.y - userP1.y) / (userP2.x - userP1.x);
+            let rawM = (userP2.y - userP1.y) / (userP2.x - userP1.x);
+            rawM = Math.max(-5, Math.min(5, Math.round(rawM * 2) / 2));
+            userM = rawM;
 
             document.getElementById('m-slider').value = userM;
             document.getElementById('q-slider').value = userQ;
@@ -449,10 +575,12 @@
 
         // --- RENDERING GRAFICO (CANVAS) ---
         function render() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const cssSize = unitPx * gridUnits;
+            if (!cssSize) return;
+            ctx.clearRect(0, 0, cssSize, cssSize);
 
-            drawGrid();
-            drawAxes();
+            drawGrid(cssSize);
+            drawAxes(cssSize);
 
             if (currentMode === 'DRAW') {
                 drawLine(userM, userQ, '#00d2ff', 3.5);
@@ -462,52 +590,51 @@
             }
         }
 
-        function drawGrid() {
+        function drawGrid(cssSize) {
             ctx.strokeStyle = '#1e2230';
             ctx.lineWidth = 1;
 
             for (let i = -7; i <= 7; i++) {
                 ctx.beginPath();
                 ctx.moveTo(toCanvasX(i), 0);
-                ctx.lineTo(toCanvasX(i), canvas.height);
+                ctx.lineTo(toCanvasX(i), cssSize);
                 ctx.stroke();
 
                 ctx.beginPath();
                 ctx.moveTo(0, toCanvasY(i));
-                ctx.lineTo(canvas.width, toCanvasY(i));
+                ctx.lineTo(cssSize, toCanvasY(i));
                 ctx.stroke();
             }
         }
 
-        function drawAxes() {
+        function drawAxes(cssSize) {
             ctx.strokeStyle = '#4a5068';
             ctx.lineWidth = 2;
 
-            // Asse X
             ctx.beginPath();
             ctx.moveTo(0, originY);
-            ctx.lineTo(canvas.width, originY);
+            ctx.lineTo(cssSize, originY);
             ctx.stroke();
 
-            // Asse Y
             ctx.beginPath();
             ctx.moveTo(originX, 0);
-            ctx.lineTo(originX, canvas.height);
+            ctx.lineTo(originX, cssSize);
             ctx.stroke();
 
-            // Numerazione Assi
+            const fontSize = Math.max(9, Math.min(11, Math.round(unitPx * 0.26)));
             ctx.fillStyle = '#8888aa';
-            ctx.font = '11px sans-serif';
+            ctx.font = `${fontSize}px sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
 
+            const step = unitPx < 24 ? 2 : 1;
             for (let i = -6; i <= 6; i++) {
-                if (i !== 0) {
-                    ctx.fillText(i, toCanvasX(i), originY + 5);
-                    ctx.fillText(i, originX - 12, toCanvasY(i) - 5);
+                if (i !== 0 && i % step === 0) {
+                    ctx.fillText(i, toCanvasX(i), originY + 4);
+                    ctx.fillText(i, originX - Math.max(10, fontSize + 1), toCanvasY(i) - fontSize / 2);
                 }
             }
-            ctx.fillText('0', originX - 10, originY + 5);
+            ctx.fillText('0', originX - 9, originY + 4);
         }
 
         function drawLine(m, q, color, width, dash = []) {
@@ -528,10 +655,12 @@
         }
 
         function drawControlPoints() {
+            const radius = Math.max(6, Math.min(8, unitPx * 0.18));
+
             const p1Canvas = { x: toCanvasX(userP1.x), y: toCanvasY(userP1.y) };
             ctx.beginPath();
             ctx.fillStyle = '#ff9f1c';
-            ctx.arc(p1Canvas.x, p1Canvas.y, 7, 0, Math.PI * 2);
+            ctx.arc(p1Canvas.x, p1Canvas.y, radius, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
@@ -540,49 +669,56 @@
             const p2Canvas = { x: toCanvasX(userP2.x), y: toCanvasY(userP2.y) };
             ctx.beginPath();
             ctx.fillStyle = '#00d2ff';
-            ctx.arc(p2Canvas.x, p2Canvas.y, 7, 0, Math.PI * 2);
+            ctx.arc(p2Canvas.x, p2Canvas.y, radius, 0, Math.PI * 2);
             ctx.fill();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
             ctx.stroke();
         }
 
-        // --- GESTIONE DRAG & DROP DEI PUNTI ---
-        function onMouseDown(e) {
-            if (currentMode !== 'DRAW') return;
-
+        // --- GESTIONE POINTER (TOUCH & MOUSE) DEI PUNTI ---
+        function getCanvasCoords(e) {
             const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
 
+        function onPointerDown(e) {
+            if (currentMode !== 'DRAW') return;
+            canvas.setPointerCapture(e.pointerId);
+
+            const pt = getCanvasCoords(e);
             const p1C = { x: toCanvasX(userP1.x), y: toCanvasY(userP1.y) };
             const p2C = { x: toCanvasX(userP2.x), y: toCanvasY(userP2.y) };
+            const hitRadius = Math.max(18, unitPx * 0.45);
 
-            if (Math.hypot(mouseX - p1C.x, mouseY - p1C.y) < 12) {
+            const d1 = Math.hypot(pt.x - p1C.x, pt.y - p1C.y);
+            const d2 = Math.hypot(pt.x - p2C.x, pt.y - p2C.y);
+
+            if (d1 <= hitRadius && d1 <= d2) {
                 dragPoint = 'P1';
-            } else if (Math.hypot(mouseX - p2C.x, mouseY - p2C.y) < 12) {
+            } else if (d2 <= hitRadius) {
                 dragPoint = 'P2';
             }
         }
 
-        function onMouseMove(e) {
+        function onPointerMove(e) {
             if (!dragPoint || currentMode !== 'DRAW') return;
 
-            const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
-
+            const pt = getCanvasCoords(e);
             if (dragPoint === 'P1') {
-                userP1.y = toMathY(mouseY);
+                userP1.y = toMathY(pt.y);
             } else if (dragPoint === 'P2') {
-                userP2.x = toMathX(mouseX);
-                userP2.y = toMathY(mouseY);
+                userP2.x = toMathX(pt.x);
+                userP2.y = toMathY(pt.y);
             }
             updateMQFromPoints();
             render();
         }
 
-        function onMouseUp() {
+        function onPointerUp() {
             dragPoint = null;
         }
 
