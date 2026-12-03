@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Battaglia Cartesiana</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --fire: #ef4444;
+            --success: #22c55e;
+            --grid: #334155;
+            --axis: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 10px;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .header {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .score-box {
+            background: var(--panel);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            border: 1px solid var(--grid);
+        }
+
+        .mode-switch {
+            display: flex;
+            width: 100%;
+            max-width: 420px;
+            background: var(--panel);
+            border-radius: 10px;
+            padding: 4px;
+            margin-bottom: 10px;
+            border: 1px solid var(--grid);
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: #0f172a;
+        }
+
+        .canvas-container {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+            background: radial-gradient(circle at center, #0c4a6e 0%, #082f49 100%);
+            border-radius: 12px;
+            border: 2px solid #0284c7;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 420px;
+            background: var(--panel);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            border: 1px solid var(--grid);
+            text-align: center;
+        }
+
+        .mission-text {
+            font-size: 1.05rem;
+            margin-bottom: 10px;
+            min-height: 28px;
+        }
+
+        .coord-highlight {
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 1.25rem;
+            background: rgba(56, 189, 248, 0.15);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .steppers-row {
+            display: flex;
+            justify-content: space-around;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .stepper {
+            display: flex;
+            align-items: center;
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 4px;
+            border: 1px solid var(--grid);
+            flex: 1;
+            justify-content: space-between;
+        }
+
+        .stepper-label {
+            font-weight: bold;
+            color: var(--accent);
+            padding-left: 8px;
+            font-size: 1.1rem;
+        }
+
+        .step-btn {
+            width: 38px;
+            height: 38px;
+            border: none;
+            border-radius: 8px;
+            background: var(--grid);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .step-btn:active {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .step-val {
+            font-size: 1.25rem;
+            font-weight: bold;
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .fire-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            background: var(--fire);
+            color: white;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #991b1b;
+        }
+
+        .fire-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #991b1b;
+        }
+
+        .fire-btn:disabled {
+            background: #475569;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .feedback {
+            margin-top: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            min-height: 22px;
+            color: #cbd5e1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div style="font-weight: 800; font-size: 1.1rem; color: var(--accent);">⚓ Battaglia Cartesiana</div>
+        <div class="score-box">Punti: <span id="score">0</span></div>
+    </div>
+
+    <div class="mode-switch">
+        <button class="mode-btn active" id="btn-mode-shoot" onclick="setMode('shoot')">1. Spara alla Nave</button>
+        <button class="mode-btn" id="btn-mode-place" onclick="setMode('place')">2. Piazza la Boa</button>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="gridCanvas"></canvas>
+    </div>
+
+    <div class="controls">
+        <!-- Controlli Modalità 1: Spara -->
+        <div id="controls-shoot">
+            <div class="mission-text">Inserisci le coordinate della nave:</div>
+            <div class="steppers-row">
+                <div class="stepper">
+                    <span class="stepper-label">X:</span>
+                    <button class="step-btn" onclick="changeVal('x', -1)">−</button>
+                    <span class="step-val" id="val-x">0</span>
+                    <button class="step-btn" onclick="changeVal('x', 1)">+</button>
+                </div>
+                <div class="stepper">
+                    <span class="stepper-label">Y:</span>
+                    <button class="step-btn" onclick="changeVal('y', -1)">−</button>
+                    <span class="step-val" id="val-y">0</span>
+                    <button class="step-btn" onclick="changeVal('y', 1)">+</button>
+                </div>
+            </div>
+            <button class="fire-btn" id="fire-btn" onclick="fireShot()">💥 FUOCO!</button>
+        </div>
+
+        <!-- Controlli Modalità 2: Piazza Boa -->
+        <div id="controls-place" class="hidden">
+            <div class="mission-text">
+                Tocca la griglia nel punto <span class="coord-highlight" id="target-coord-text">(0, 0)</span>
+            </div>
+            <div style="font-size: 0.85rem; color: #94a3b8;">
+                Primo numero sull'asse orizzontale X, secondo sull'asse verticale Y.
+            </div>
+        </div>
+
+        <div class="feedback" id="feedback">Cannone pronto in (0,0)!</div>
+    </div>
+
+<script>
+    const canvas = document.getElementById('gridCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const RANGE = 5;
+    let mode = 'shoot';
+    let score = 0;
+
+    let inputX = 0;
+    let inputY = 0;
+    let target = { x: 3, y: 2 };
+
+    let isAnimating = false;
+    let projectile = null;
+    let effect = null;
+
+    function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+        draw();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function generateNewTarget() {
+        let nx, ny;
+        do {
+            const type = Math.random();
+            if (type < 0.22) {
+                nx = randomInt(-RANGE, RANGE);
+                ny = 0;
+            } else if (type < 0.44) {
+                nx = 0;
+                ny = randomInt(-RANGE, RANGE);
+            } else {
+                nx = randomInt(-RANGE, RANGE);
+                ny = randomInt(-RANGE, RANGE);
+            }
+        } while ((nx === 0 && ny === 0) || (nx === target.x && ny === target.y));
+
+        target = { x: nx, y: ny };
+        document.getElementById('target-coord-text').textContent = `(${target.x}, ${target.y})`;
+        effect = null;
+        draw();
+    }
+
+    function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function setMode(newMode) {
+        if (isAnimating) return;
+        mode = newMode;
+        document.getElementById('btn-mode-shoot').classList.toggle('active', mode === 'shoot');
+        document.getElementById('btn-mode-place').classList.toggle('active', mode === 'place');
+        document.getElementById('controls-shoot').classList.toggle('hidden', mode !== 'shoot');
+        document.getElementById('controls-place').classList.toggle('hidden', mode !== 'place');
+        
+        inputX = 0;
+        inputY = 0;
+        updateStepperUI();
+        setFeedback(mode === 'shoot' ? "Ruota il cannone con X e Y e fai fuoco!" : "Tocca l'incrocio giusto per sganciare la boa.", "#cbd5e1");
+        generateNewTarget();
+    }
+
+    function changeVal(axis, delta) {
+        if (isAnimating) return;
+        if (axis === 'x') {
+            inputX = Math.max(-RANGE, Math.min(RANGE, inputX + delta));
+        } else {
+            inputY = Math.max(-RANGE, Math.min(RANGE, inputY + delta));
+        }
+        updateStepperUI();
+        draw();
+    }
+
+    function updateStepperUI() {
+        document.getElementById('val-x').textContent = inputX;
+        document.getElementById('val-y').textContent = inputY;
+    }
+
+    function setFeedback(msg, color) {
+        const el = document.getElementById('feedback');
+        el.textContent = msg;
+        el.style.color = color;
+    }
+
+    function mathToPixel(mx, my) {
+        const size = canvas.parentElement.clientWidth;
+        const padding = 28;
+        const step = (size - padding * 2) / (RANGE * 2);
+        const cx = size / 2;
+        const cy = size / 2;
+        return {
+            x: cx + mx * step,
+            y: cy - my * step
+        };
+    }
+
+    function pixelToMath(px, py) {
+        const size = canvas.parentElement.clientWidth;
+        const padding = 28;
+        const step = (size - padding * 2) / (RANGE * 2);
+        const cx = size / 2;
+        const cy = size / 2;
+        const mx = Math.round((px - cx) / step);
+        const my = Math.round((cy - py) / step);
+        return {
+            x: Math.max(-RANGE, Math.min(RANGE, mx)),
+            y: Math.max(-RANGE, Math.min(RANGE, my))
+        };
+    }
+
+    function fireShot() {
+        if (isAnimating) return;
+        if (inputX === 0 && inputY === 0) {
+            setFeedback("⚠️ Non puoi spararti addosso in (0,0)!", "#facc15");
+            return;
+        }
+
+        isAnimating = true;
+        document.getElementById('fire-btn').disabled = true;
+
+        const isHit = (inputX === target.x && inputY === target.y);
+        projectile = {
+            progress: 0,
+            destX: inputX,
+            destY: inputY,
+            hit: isHit
+        };
+
+        animateShot();
+    }
+
+    function animateShot() {
+        projectile.progress += 0.045;
+        if (projectile.progress >= 1) {
+            projectile.progress = 1;
+            const hit = projectile.hit;
+            const dx = projectile.destX;
+            const dy = projectile.destY;
+            projectile = null;
+
+            if (hit) {
+                score += 10;
+                document.getElementById('score').textContent = score;
+                effect = { x: dx, y: dy, type: 'boom', radius: 6, alpha: 1 };
+                setFeedback(`🎯 NAVE AFFONDATA in (${dx}, ${dy})!`, "#22c55e");
+                animateEffect(() => {
+                    isAnimating = false;
+                    document.getElementById('fire-btn').disabled = false;
+                    generateNewTarget();
+                });
+            } else {
+                effect = { x: dx, y: dy, type: 'splash', radius: 4, alpha: 1 };
+                let hint = `💦 Acqua in (${dx}, ${dy})! Riprova.`;
+                if (dx === target.y && dy === target.x) {
+                    hint = `💦 Hai invertito X e Y! Hai sparato in (${dx}, ${dy}).`;
+                } else if (dx === -target.x && dy === target.y) {
+                    hint = `💦 Attento al segno della X! Hai sparato in (${dx}, ${dy}).`;
+                } else if (dx === target.x && dy === -target.y) {
+                    hint = `💦 Attento al segno della Y! Hai sparato in (${dx}, ${dy}).`;
+                }
+                setFeedback(hint, "#f87171");
+                animateEffect(() => {
+                    isAnimating = false;
+                    document.getElementById('fire-btn').disabled = false;
+                    effect = null;
+                    draw();
+                });
+            }
+            return;
+        }
+        draw();
+        requestAnimationFrame(animateShot);
+    }
+
+    function animateEffect(callback) {
+        effect.radius += 1.2;
+        effect.alpha -= 0.03;
+        draw();
+        if (effect.alpha > 0) {
+            requestAnimationFrame(() => animateEffect(callback));
+        } else {
+            callback();
+        }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (mode !== 'place' || isAnimating) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+        const chosen = pixelToMath(clickX, clickY);
+
+        if (chosen.x === target.x && chosen.y === target.y) {
+            isAnimating = true;
+            score += 10;
+            document.getElementById('score').textContent = score;
+            effect = { x: chosen.x, y: chosen.y, type: 'buoy', radius: 10, alpha: 1 };
+            setFeedback(`✅ Ottimo! Boa piazzata in (${chosen.x}, ${chosen.y})!`, "#22c55e");
+            draw();
+            setTimeout(() => {
+                isAnimating = false;
+                generateNewTarget();
+            }, 1300);
+        } else {
+            effect = { x: chosen.x, y: chosen.y, type: 'splash', radius: 6, alpha: 1 };
+            let hint = `❌ Hai toccato (${chosen.x}, ${chosen.y}). Cerca (${target.x}, ${target.y})!`;
+            if (chosen.x === target.y && chosen.y === target.x) {
+                hint = `❌ Hai invertito X e Y! Hai toccato (${chosen.x}, ${chosen.y}).`;
+            }
+            setFeedback(hint, "#f87171");
+            draw();
+        }
+    });
+
+    // --- FUNZIONI DI DISEGNO VETTORIALE ---
+
+    // 1. Disegno Piccolo Cannone in (0,0) che punta verso (inputX, inputY)
+    function drawCannon(cx, cy) {
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Calcolo angolo verso il punto inserito dall'utente
+        let angle = -Math.PI / 4; // Posizione riposo (45 gradi in alto a destra)
+        if (inputX !== 0 || inputY !== 0) {
+            // Sul canvas Y cresce verso il basso, quindi usiamo -inputY
+            angle = Math.atan2(-inputY, inputX);
+        }
+
+        // Base / Scia d'acqua sotto la piattaforma del cannone
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ruote / Base legno
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Canna del cannone ruotata
+        ctx.rotate(angle);
+        
+        // Canna principale (grigio scuro metallico)
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-4, -4.5, 19, 9, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bocca del cannone (bordo rinforzato)
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(13, -5, 3, 10);
+
+        // Perno centrale
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // 2. Disegno Piccola Barca centrata sul punto (px, py)
+    function drawBoat(px, py) {
+        ctx.save();
+        ctx.translate(px, py);
+
+        // Piccolo alone luminoso per far capire esattamente dove sta il centro (incrocio)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Albero e bandierina
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-2, -3);
+        ctx.lineTo(-2, -13);
+        ctx.stroke();
+
+        // Bandierina rossa
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-2, -13);
+        ctx.lineTo(6, -10.5);
+        ctx.lineTo(-2, -8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Cabina bianca
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-6, -5, 9, 5);
+        // Oblò cabina
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-4, -3.5, 2, 2);
+        ctx.fillRect(0, -3.5, 2, 2);
+
+        // Scafo rosso/arancio centrato sull'incrocio
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-12, 0);
+        ctx.lineTo(13, 0);
+        ctx.lineTo(9, 6);
+        ctx.lineTo(-9, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ondina bianca sotto la chiglia
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-11, 8.5);
+        ctx.quadraticCurveTo(-5, 6.5, 0, 8.5);
+        ctx.quadraticCurveTo(5, 10.5, 11, 8.5);
+        ctx.stroke();
+
+        // Puntino centrale di precisione sull'incrocio
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // 3. Disegno Piccola Boa centrata sul punto (px, py)
+    function drawBuoy(px, py) {
+        ctx.save();
+        ctx.translate(px, py);
+
+        // Cerchi d'acqua concentrici intorno alla boa
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 13, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Struttura metallica superiore (traliccio/antenna)
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-4, -2);
+        ctx.lineTo(0, -13);
+        ctx.lineTo(4, -2);
+        ctx.stroke();
+
+        // Luce lampeggiante in cima
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, -14, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.4)';
+        ctx.beginPath();
+        ctx.arc(0, -14, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Corpo galleggiante (arancione fluo con fascia bianca)
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 1, 7, Math.PI, 0, false);
+        ctx.lineTo(8, 4);
+        ctx.lineTo(-8, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Fascia bianca centrale
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-5.5, -2, 11, 2.5);
+
+        ctx.restore();
+    }
+
+    // --- DISEGNO PRINCIPALE ---
+    function draw() {
+        const size = canvas.parentElement.clientWidth;
+        const padding = 28;
+        const step = (size - padding * 2) / (RANGE * 2);
+        const cx = size / 2;
+        const cy = size / 2;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // 1. Griglia del mare
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.18)';
+        ctx.lineWidth = 1;
+        for (let i = -RANGE; i <= RANGE; i++) {
+            const pos = mathToPixel(i, i);
+            ctx.beginPath();
+            ctx.moveTo(pos.x, padding);
+            ctx.lineTo(pos.x, size - padding);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(padding, pos.y);
+            ctx.lineTo(size - padding, pos.y);
+            ctx.stroke();
+        }
+
+        // 2. Assi Cartesiani X e Y ben visibili
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        // Asse X
+        ctx.beginPath();
+        ctx.moveTo(padding - 8, cy);
+        ctx.lineTo(size - padding + 10, cy);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(size - padding + 10, cy);
+        ctx.lineTo(size - padding + 3, cy - 4);
+        ctx.lineTo(size - padding + 3, cy + 4);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+
+        // Asse Y
+        ctx.beginPath();
+        ctx.moveTo(cx, size - padding + 8);
+        ctx.lineTo(cx, padding - 10);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, padding - 10);
+        ctx.lineTo(cx - 4, padding - 3);
+        ctx.lineTo(cx + 4, padding - 3);
+        ctx.fill();
+
+        // Etichette X, Y e Numeri
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('X', size - padding + 12, cy + 4);
+        ctx.fillText('Y', cx - 4, padding - 14);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = -RANGE; i <= RANGE; i++) {
+            if (i === 0) continue;
+            const p = mathToPixel(i, i);
+            // Piccola ombra dietro ai numeri per leggibilità massima anche sopra gli assi
+            ctx.fillText(i, p.x, cy + 14);
+            ctx.fillText(i, cx - 14, p.y);
+        }
+        if (mode === 'place') {
+            ctx.fillText('0', cx - 10, cy + 12);
+        }
+
+        // 3. Nave Bersaglio (in modalità Spara)
+        if (mode === 'shoot' && (!effect || effect.type !== 'boom')) {
+            const tp = mathToPixel(target.x, target.y);
+            drawBoat(tp.x, tp.y);
+        }
+
+        // 4. Proiettile in volo
+        if (projectile) {
+            const dest = mathToPixel(projectile.destX, projectile.destY);
+            const curX = cx + (dest.x - cx) * projectile.progress;
+            const curY = cy + (dest.y - cy) * projectile.progress;
+            
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        // 5. Cannone in (0,0) (disegnato sopra il punto di partenza della scia)
+        if (mode === 'shoot') {
+            drawCannon(cx, cy);
+        }
+
+        // 6. Effetti (Esplosione, Spruzzo/Errore, Boa)
+        if (effect) {
+            const ep = mathToPixel(effect.x, effect.y);
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, effect.alpha);
+            if (effect.type === 'boom') {
+                // Esplosione a più livelli
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(ep.x, ep.y, effect.radius * 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.arc(ep.x, ep.y, effect.radius * 0.85, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(ep.x, ep.y, effect.radius * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (effect.type === 'splash') {
+                // Spruzzo bianco/azzurro + X rossa
+                ctx.strokeStyle = '#bae6fd';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(ep.x, ep.y, effect.radius, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(ep.x - 5, ep.y - 5);
+                ctx.lineTo(ep.x + 5, ep.y + 5);
+                ctx.moveTo(ep.x + 5, ep.y - 5);
+                ctx.lineTo(ep.x - 5, ep.y + 5);
+                ctx.stroke();
+            } else if (effect.type === 'buoy') {
+                drawBuoy(ep.x, ep.y);
+            }
+            ctx.restore();
+        }
+    }
+
+    resizeCanvas();
+    generateNewTarget();
+</script>
+</body>
+</html>

@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulatore Sezioni Coniche 3D & 2D</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            overflow: hidden;
+            background-color: #12131a;
+            color: #e0e0e0;
+            display: flex;
+            height: 100vh;
+        }
+        
+        #view-3d-container {
+            flex: 1;
+            height: 100%;
+            position: relative;
+        }
+        
+        .right-sidebar {
+            width: 290px;
+            background: #191c24;
+            border-left: 2px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px;
+            box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .panel-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .canvas-2d {
+            background: #0f1016;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+
+        #ui-panel {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 300px;
+            max-height: calc(100vh - 170px);
+            background: rgba(25, 28, 36, 0.92);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            overflow-y: auto;
+            z-index: 20;
+        }
+
+        h2 {
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+            color: #4da6ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 4px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .btn-preset {
+            background: #2a2e3d;
+            color: #fff;
+            border: 1px solid #4a5068;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+        .btn-preset:hover {
+            background: #00b4d8;
+            border-color: #00d2ff;
+        }
+
+        .control-group {
+            margin-bottom: 8px;
+        }
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 2px;
+            color: #aaaaaa;
+        }
+        label span {
+            color: #ffffff;
+            font-weight: bold;
+        }
+        input[type=range] {
+            width: 100%;
+            accent-color: #00d2ff;
+            cursor: pointer;
+        }
+
+        .nappe-selector {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 8px;
+            border-radius: 6px;
+            margin-top: 5px;
+        }
+        .nappe-selector .title-sub {
+            font-size: 0.75rem;
+            color: #aaaaaa;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .radio-options {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+        }
+        .radio-options label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: #eee;
+            margin: 0;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            color: #ffffff;
+            font-size: 0.78rem;
+        }
+        .checkbox-group input {
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+        }
+
+        #info-card {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            width: 300px;
+            background: rgba(25, 28, 36, 0.92);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 12px;
+            z-index: 20;
+        }
+        .conic-type {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #ff0055;
+            text-shadow: 0 0 10px rgba(255, 0, 85, 0.4);
+            margin-bottom: 2px;
+        }
+        .conic-condition {
+            font-size: 0.8rem;
+            color: #00d2ff;
+            font-family: monospace;
+            margin-bottom: 4px;
+        }
+        .conic-desc {
+            font-size: 0.72rem;
+            color: #bbb;
+            line-height: 1.25;
+        }
+
+        #instructions {
+            position: absolute;
+            top: 15px;
+            right: 310px;
+            background: rgba(25, 28, 36, 0.6);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.75rem;
+            color: #888;
+            pointer-events: none;
+        }
+    </style>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <!-- VISTA 3D PRINCIPALE -->
+    <div id="view-3d-container">
+        <div id="ui-panel">
+            <h2>Configurazione Rapida</h2>
+            <div class="preset-buttons">
+                <button class="btn-preset" onclick="setPreset('circonferenza')">Circonferenza</button>
+                <button class="btn-preset" onclick="setPreset('ellisse')">Ellisse</button>
+                <button class="btn-preset" onclick="setPreset('parabola')">Parabola</button>
+                <button class="btn-preset" onclick="setPreset('iperbole')">Iperbole</button>
+            </div>
+
+            <h2>Parametri Analitici</h2>
+            <div class="control-group">
+                <label>Inclinazione Piano (&beta;): <span id="beta-val">0°</span></label>
+                <input type="range" id="beta" min="0" max="90" value="0" step="0.5">
+            </div>
+
+            <div class="control-group">
+                <label>Quota Piano (d): <span id="d-val">1.5</span></label>
+                <input type="range" id="d" min="-3.5" max="3.5" value="1.5" step="0.05">
+            </div>
+
+            <div class="control-group">
+                <label>Semi-angolo Cono (&alpha;): <span id="alpha-val">30°</span></label>
+                <input type="range" id="alpha" min="15" max="50" value="30" step="0.5">
+            </div>
+
+            <div class="nappe-selector">
+                <span class="title-sub">Visualizzazione Falde:</span>
+                <div class="radio-options">
+                    <label><input type="radio" name="nappe-mode" value="both" checked> Entrambe</label>
+                    <label><input type="radio" name="nappe-mode" value="top"> Solo Sup.</label>
+                    <label><input type="radio" name="nappe-mode" value="bottom"> Solo Inf.</label>
+                </div>
+            </div>
+
+            <div class="checkbox-group">
+                <label for="show-alpha">Mostra Angolo &alpha; e Vertice (2D)</label>
+                <input type="checkbox" id="show-alpha" checked>
+            </div>
+
+            <div class="checkbox-group">
+                <label for="show-beta">Mostra Angolo &beta; (2D)</label>
+                <input type="checkbox" id="show-beta" checked>
+            </div>
+        </div>
+
+        <div id="info-card">
+            <div style="font-size: 0.7rem; text-transform: uppercase; color: #888; margin-bottom: 2px;">Sezione Conica</div>
+            <div class="conic-type" id="conic-name">IPERBOLE</div>
+            <div class="conic-condition" id="conic-cond">&beta; = 0°</div>
+            <div class="conic-desc" id="conic-desc">Si ottiene sezionando il cono con un piano che interseca entrambe le falde del cono.</div>
+        </div>
+
+        <div id="instructions">
+            Rotazione 3D: Click SX + Trasla<br>
+            Spostamento: Click DX + Trasla<br>
+            Zoom: Rotella Mouse
+        </div>
+    </div>
+
+    <!-- SIDEBAR DESTRA: VISTE 2D IN VERTICALE -->
+    <div class="right-sidebar">
+        <div class="panel-box">
+            <h2>Profilo Sezione (2D)</h2>
+            <canvas id="canvas-2d-profile" class="canvas-2d" width="265" height="310"></canvas>
+        </div>
+        <div class="panel-box">
+            <h2>Piano Cartesiano (2D)</h2>
+            <canvas id="canvas-2d-cartesian" class="canvas-2d" width="265" height="310"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. SETUP SCENA 3D ---
+        const container3D = document.getElementById('view-3d-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x12131a, 0.03);
+
+        const camera = new THREE.PerspectiveCamera(45, container3D.clientWidth / container3D.clientHeight, 0.1, 1000);
+        camera.position.set(7, 5, 9);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container3D.clientWidth, container3D.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container3D.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight1.position.set(10, 15, 10);
+        scene.add(dirLight1);
+        const dirLight2 = new THREE.DirectionalLight(0x4da6ff, 0.3);
+        dirLight2.position.set(-10, -10, -10);
+        scene.add(dirLight2);
+
+        const gridHelper = new THREE.GridHelper(20, 20, 0x333344, 0x1a1a26);
+        gridHelper.position.y = -4;
+        scene.add(gridHelper);
+
+        const halfConeH = 3.5;
+        const coneMaterial = new THREE.MeshPhongMaterial({
+            color: 0xe07a5f,
+            transparent: true,
+            opacity: 0.50,
+            side: THREE.DoubleSide,
+            shininess: 70
+        });
+
+        const planeMaterial = new THREE.MeshPhongMaterial({
+            color: 0x52b788,
+            transparent: true,
+            opacity: 0.45,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+
+        const redCurveMaterial = new THREE.MeshStandardMaterial({
+            color: 0xff0033,
+            emissive: 0x660011,
+            roughness: 0.1,
+            metalness: 0.9
+        });
+
+        const greenCurveMaterial = new THREE.MeshStandardMaterial({
+            color: 0xccff00,
+            emissive: 0x446600,
+            roughness: 0.1,
+            metalness: 0.9
+        });
+
+        let topConeMesh, bottomConeMesh, intersectionGroup = null;
+
+        function createCones(alphaDeg) {
+            if (topConeMesh) scene.remove(topConeMesh);
+            if (bottomConeMesh) scene.remove(bottomConeMesh);
+
+            const alphaRad = alphaDeg * Math.PI / 180;
+            const radius = halfConeH * Math.tan(alphaRad);
+
+            const topGeom = new THREE.ConeGeometry(radius, halfConeH, 64, 1, true);
+            topGeom.rotateX(Math.PI);
+            topGeom.translate(0, halfConeH / 2, 0);
+            topConeMesh = new THREE.Mesh(topGeom, coneMaterial);
+            scene.add(topConeMesh);
+
+            const botGeom = new THREE.ConeGeometry(radius, halfConeH, 64, 1, true);
+            botGeom.translate(0, -halfConeH / 2, 0);
+            bottomConeMesh = new THREE.Mesh(botGeom, coneMaterial);
+            scene.add(bottomConeMesh);
+        }
+
+        // --- 2. CANVAS 2D: PROFILO SEZIONE ---
+        const canvasProfile = document.getElementById('canvas-2d-profile');
+        const ctxProfile = canvasProfile.getContext('2d');
+
+        function drawProfileView(alphaDeg, betaDeg, d, nappeMode, showAlpha, showBeta) {
+            const w = canvasProfile.width;
+            const h = canvasProfile.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const scale = 25;
+
+            ctxProfile.clearRect(0, 0, w, h);
+
+            // Asse di simmetria tratteggiato
+            ctxProfile.beginPath();
+            ctxProfile.setLineDash([5, 3]);
+            ctxProfile.strokeStyle = '#ff6b35';
+            ctxProfile.lineWidth = 1.8;
+            ctxProfile.moveTo(cx, 10);
+            ctxProfile.lineTo(cx, h - 10);
+            ctxProfile.stroke();
+            ctxProfile.setLineDash([]);
+
+            const alphaRad = alphaDeg * Math.PI / 180;
+            const hPx = halfConeH * scale;
+            const radius = hPx * Math.tan(alphaRad);
+
+            ctxProfile.fillStyle = 'rgba(224, 122, 95, 0.4)';
+            ctxProfile.strokeStyle = '#e07a5f';
+            ctxProfile.lineWidth = 2;
+
+            if (nappeMode === 'both' || nappeMode === 'top') {
+                ctxProfile.beginPath();
+                ctxProfile.moveTo(cx, cy);
+                ctxProfile.lineTo(cx - radius, cy - hPx);
+                ctxProfile.lineTo(cx + radius, cy - hPx);
+                ctxProfile.closePath();
+                ctxProfile.fill();
+                ctxProfile.stroke();
+            }
+
+            if (nappeMode === 'both' || nappeMode === 'bottom') {
+                ctxProfile.beginPath();
+                ctxProfile.moveTo(cx, cy);
+                ctxProfile.lineTo(cx - radius, cy + hPx);
+                ctxProfile.lineTo(cx + radius, cy + hPx);
+                ctxProfile.closePath();
+                ctxProfile.fill();
+                ctxProfile.stroke();
+            }
+
+            // Vertice V (Giallo piccolo) e Angolo Alfa nel Profilo 2D
+            if (showAlpha) {
+                ctxProfile.beginPath();
+                ctxProfile.fillStyle = '#ffcc00';
+                ctxProfile.arc(cx, cy, 3, 0, Math.PI * 2);
+                ctxProfile.fill();
+
+                ctxProfile.fillStyle = '#ffffff';
+                ctxProfile.font = 'bold 13px Arial';
+                ctxProfile.fillText('V', cx + 7, cy + 10);
+
+                const arcRadius = 35;
+                ctxProfile.beginPath();
+                ctxProfile.strokeStyle = '#ff0033';
+                ctxProfile.lineWidth = 2;
+                const startAngle = -Math.PI / 2;
+                const endAngle = -Math.PI / 2 + alphaRad;
+                ctxProfile.arc(cx, cy, arcRadius, startAngle, endAngle, false);
+                ctxProfile.stroke();
+
+                ctxProfile.fillStyle = '#ff0033';
+                ctxProfile.font = 'italic bold 12px Georgia, serif';
+                const labelAngle = startAngle + alphaRad / 2;
+                const lx = cx + Math.cos(labelAngle) * (arcRadius + 14);
+                const ly = cy + Math.sin(labelAngle) * (arcRadius + 14);
+                ctxProfile.fillText(`α = ${alphaDeg.toFixed(1)}°`, lx - 5, ly + 4);
+            }
+
+            const tiltDeg = 90 - betaDeg;
+            const tiltRad = tiltDeg * Math.PI / 180;
+            const betaRad = betaDeg * Math.PI / 180;
+
+            const dPx = d * scale;
+            const px0 = cx - Math.sin(tiltRad) * dPx;
+            const py0 = cy - Math.cos(tiltRad) * dPx;
+
+            const dirX = Math.cos(tiltRad);
+            const dirY = -Math.sin(tiltRad);
+
+            const lineLen = 140;
+            ctxProfile.beginPath();
+            ctxProfile.strokeStyle = '#52b788';
+            ctxProfile.lineWidth = 3;
+            ctxProfile.moveTo(px0 - dirX * lineLen, py0 - dirY * lineLen);
+            ctxProfile.lineTo(px0 + dirX * lineLen, py0 + dirY * lineLen);
+            ctxProfile.stroke();
+
+            // Visualizzazione Angolo Beta (In Blu) sul Profilo 2D
+            if (showBeta && betaDeg > 0.5) {
+                const betaArcRadius = 55;
+                ctxProfile.beginPath();
+                ctxProfile.strokeStyle = '#00d2ff';
+                ctxProfile.lineWidth = 2;
+                const bStart = -Math.PI / 2;
+                const bEnd = -Math.PI / 2 + betaRad;
+                ctxProfile.arc(cx, cy, betaArcRadius, bStart, bEnd, false);
+                ctxProfile.stroke();
+
+                ctxProfile.fillStyle = '#00d2ff';
+                ctxProfile.font = 'italic bold 12px Georgia, serif';
+                const bLabelAngle = bStart + betaRad / 2;
+                const bx = cx + Math.cos(bLabelAngle) * (betaArcRadius + 14);
+                const by = cy + Math.sin(bLabelAngle) * (betaArcRadius + 14);
+                ctxProfile.fillText(`β = ${betaDeg.toFixed(1)}°`, bx - 5, by + 4);
+            }
+        }
+
+        // --- 3. CANVAS 2D: PIANO CARTESIANO DELLO SPAZIO 2D ---
+        const canvasCartesian = document.getElementById('canvas-2d-cartesian');
+        const ctxCartesian = canvasCartesian.getContext('2d');
+
+        function drawCartesianView(points2D, activeColor) {
+            const w = canvasCartesian.width;
+            const h = canvasCartesian.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const scale = 24;
+
+            ctxCartesian.clearRect(0, 0, w, h);
+
+            ctxCartesian.beginPath();
+            ctxCartesian.strokeStyle = '#444466';
+            ctxCartesian.lineWidth = 1;
+            ctxCartesian.moveTo(0, cy); ctxCartesian.lineTo(w, cy);
+            ctxCartesian.moveTo(cx, 0); ctxCartesian.lineTo(cx, h);
+            ctxCartesian.stroke();
+
+            ctxCartesian.fillStyle = '#888';
+            ctxCartesian.font = '10px sans-serif';
+            ctxCartesian.fillText('u', w - 12, cy - 6);
+            ctxCartesian.fillText('v', cx + 6, 12);
+
+            if (!points2D || points2D.length === 0) return;
+
+            ctxCartesian.strokeStyle = activeColor;
+            ctxCartesian.lineWidth = 3;
+
+            points2D.forEach(segment => {
+                if (segment.length < 2) return;
+                ctxCartesian.beginPath();
+                ctxCartesian.moveTo(cx + segment[0].x * scale, cy - segment[0].y * scale);
+                for (let i = 1; i < segment.length; i++) {
+                    ctxCartesian.lineTo(cx + segment[i].x * scale, cy - segment[i].y * scale);
+                }
+                ctxCartesian.stroke();
+            });
+        }
+
+        // --- 4. LOGICA GENERALE & COSTRUZIONE ---
+        function updateSimulation() {
+            const betaDeg = parseFloat(document.getElementById('beta').value);
+            const d = parseFloat(document.getElementById('d').value);
+            const alphaDeg = parseFloat(document.getElementById('alpha').value);
+            const nappeMode = document.querySelector('input[name="nappe-mode"]:checked').value;
+            const showAlpha = document.getElementById('show-alpha').checked;
+            const showBeta = document.getElementById('show-beta').checked;
+
+            document.getElementById('beta-val').innerText = betaDeg.toFixed(1) + '°';
+            document.getElementById('d-val').innerText = d.toFixed(2);
+            document.getElementById('alpha-val').innerText = alphaDeg.toFixed(1) + '°';
+
+            createCones(alphaDeg);
+            topConeMesh.visible = (nappeMode === 'both' || nappeMode === 'top');
+            bottomConeMesh.visible = (nappeMode === 'both' || nappeMode === 'bottom');
+
+            const conicState = classifyConic(betaDeg, alphaDeg, d);
+            const activeColor = (conicState === 'PARABOLA') ? '#ccff00' : '#ff0033';
+            const activeMaterial = (conicState === 'PARABOLA') ? greenCurveMaterial : redCurveMaterial;
+
+            const points2D = generateIntersectionAndPlane(alphaDeg, betaDeg, d, nappeMode, activeMaterial);
+            drawProfileView(alphaDeg, betaDeg, d, nappeMode, showAlpha, showBeta);
+            drawCartesianView(points2D, activeColor);
+        }
+
+        function classifyConic(beta, alpha, d) {
+            const nameEl = document.getElementById('conic-name');
+            const condEl = document.getElementById('conic-cond');
+            const descEl = document.getElementById('conic-desc');
+            const eps = 0.6;
+
+            let type = "";
+
+            if (Math.abs(d) < 0.05) {
+                if (beta < alpha - eps) {
+                    type = "DUE RETTE INCIDENTI";
+                    condEl.innerText = `d = 0, β < α (${beta.toFixed(1)}° < ${alpha.toFixed(1)}°)`;
+                    descEl.innerText = "Caso degenere: il piano passa per il vertice tagliando entrambe le falde in due generatrici.";
+                } else if (Math.abs(beta - alpha) <= eps) {
+                    type = "RETTA SINGOLA";
+                    condEl.innerText = `d = 0, β = α (${beta.toFixed(1)}° = ${alpha.toFixed(1)}°)`;
+                    descEl.innerText = "Caso degenere: il piano sfiora il cono lungo una singola generatrice.";
+                } else {
+                    type = "PUNTO (Vertice)";
+                    condEl.innerText = `d = 0, β > α (${beta.toFixed(1)}° > ${alpha.toFixed(1)}°)`;
+                    descEl.innerText = "Caso degenere: l'unica intersezione col cono è il suo vertice comune.";
+                }
+            } else {
+                if (Math.abs(beta - 90) < eps) {
+                    type = "CIRCONFERENZA";
+                    condEl.innerText = `β = 90° (Piano ortogonale all'asse)`;
+                    descEl.innerText = "Si ottiene sezionando il cono con un piano perpendicolare al suo asse di simmetria.";
+                } else if (Math.abs(beta - alpha) <= eps) {
+                    type = "PARABOLA";
+                    condEl.innerText = `β = α  (${beta.toFixed(1)}° = ${alpha.toFixed(1)}°)`;
+                    descEl.innerText = "Si ottiene sezionando il cono con un piano parallelo a una sola generatrice.";
+                } else if (beta > alpha + eps && beta < 90) {
+                    type = "ELLISSE";
+                    condEl.innerText = `α < β < 90°  (${alpha.toFixed(1)}° < ${beta.toFixed(1)}° < 90°)`;
+                    descEl.innerText = "Si ottiene sezionando il cono con un piano inclinato che interseca tutte le generatrici di una sola falda.";
+                } else {
+                    type = "IPERBOLE";
+                    condEl.innerText = `β < α  (${beta.toFixed(1)}° < ${alpha.toFixed(1)}°)`;
+                    descEl.innerText = "Si ottiene sezionando il cono con un piano che interseca entrambe le falde del cono.";
+                }
+            }
+
+            nameEl.innerText = type;
+            if (type === "PARABOLA") nameEl.style.color = "#ccff00";
+            else nameEl.style.color = "#ff0055";
+
+            return type;
+        }
+
+        function generateIntersectionAndPlane(alphaDeg, betaDeg, d, nappeMode, curveMat) {
+            if (intersectionGroup) scene.remove(intersectionGroup);
+
+            const alpha = alphaDeg * Math.PI / 180;
+            const tiltDeg = 90 - betaDeg;
+            const tiltRad = tiltDeg * Math.PI / 180;
+
+            const k = Math.tan(alpha);
+            const cosB = Math.cos(tiltRad);
+            const sinB = Math.sin(tiltRad);
+
+            const group = new THREE.Group();
+            const stepsT = 400;
+
+            const cartesianSegments = [];
+
+            // Calcolo intersezioni geometriche per entrambe le falde (s = 1 e s = -1)
+            function getPoint(theta, s) {
+                const cosT = Math.cos(theta);
+                const sinT = Math.sin(theta);
+                
+                const denom = cosB - k * sinB * cosT;
+                if (Math.abs(denom) < 1e-5) return null;
+
+                const t = d / (s * denom);
+                if (t < 0) return null;
+                if (t > halfConeH) return null;
+
+                const y = t * s;
+                const x = t * k * cosT * s;
+                const z = t * k * sinT * s;
+
+                return new THREE.Vector3(x, y, z);
+            }
+
+            let nappes = [];
+            if (nappeMode === 'both') nappes = [1, -1];
+            else if (nappeMode === 'top') nappes = [1];
+            else if (nappeMode === 'bottom') nappes = [-1];
+
+            nappes.forEach(s => {
+                let currentSegment = [];
+                let current2D = [];
+
+                for (let i = 0; i <= stepsT; i++) {
+                    const theta = (i / stepsT) * Math.PI * 2;
+                    const pt = getPoint(theta, s);
+
+                    if (pt) {
+                        currentSegment.push(pt);
+                        const u = pt.z;
+                        const v = pt.x * cosB + pt.y * sinB;
+                        current2D.push({x: u, y: v});
+                    } else {
+                        if (currentSegment.length > 1) {
+                            addTubeSegment(group, currentSegment, curveMat);
+                            cartesianSegments.push(current2D);
+                        }
+                        currentSegment = [];
+                        current2D = [];
+                    }
+                }
+                if (currentSegment.length > 1) {
+                    addTubeSegment(group, currentSegment, curveMat);
+                    cartesianSegments.push(current2D);
+                }
+            });
+
+            const planeGeom = new THREE.PlaneGeometry(7.5, 7.5, 1, 1);
+            const planeMesh = new THREE.Mesh(planeGeom, planeMaterial);
+
+            const normal = new THREE.Vector3(-Math.sin(tiltRad), Math.cos(tiltRad), 0).normalize();
+            const planeCenter = normal.clone().multiplyScalar(d);
+
+            planeMesh.position.copy(planeCenter);
+            planeMesh.up.set(0, 0, 1);
+            planeMesh.lookAt(planeCenter.clone().add(normal));
+
+            const edges = new THREE.EdgesGeometry(planeGeom);
+            planeMesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x2d6a4f, linewidth: 2 })));
+
+            group.add(planeMesh);
+
+            intersectionGroup = group;
+            scene.add(intersectionGroup);
+
+            return cartesianSegments;
+        }
+
+        function addTubeSegment(group, pts, mat) {
+            if (pts.length < 2) return;
+            const curve = new THREE.CatmullRomCurve3(pts);
+            const tubeGeom = new THREE.TubeGeometry(curve, Math.max(pts.length, 10), 0.045, 10, false);
+            const tubeMesh = new THREE.Mesh(tubeGeom, mat);
+            group.add(tubeMesh);
+        }
+
+        function setPreset(type) {
+            const alpha = parseFloat(document.getElementById('alpha').value);
+            const betaInput = document.getElementById('beta');
+            const dInput = document.getElementById('d');
+
+            if (type === 'circonferenza') {
+                betaInput.value = 90;
+                dInput.value = 1.8;
+            } else if (type === 'ellisse') {
+                betaInput.value = ((alpha + 90) / 2).toFixed(1);
+                dInput.value = 1.5;
+            } else if (type === 'parabola') {
+                betaInput.value = alpha.toFixed(1);
+                dInput.value = 1.5;
+            } else if (type === 'iperbole') {
+                betaInput.value = Math.max(0, alpha - 10).toFixed(1);
+                dInput.value = 1.0;
+            }
+            updateSimulation();
+        }
+
+        document.getElementById('beta').addEventListener('input', updateSimulation);
+        document.getElementById('d').addEventListener('input', updateSimulation);
+        document.getElementById('alpha').addEventListener('input', updateSimulation);
+        document.getElementById('show-alpha').addEventListener('change', updateSimulation);
+        document.getElementById('show-beta').addEventListener('change', updateSimulation);
+        document.querySelectorAll('input[name="nappe-mode"]').forEach(r => r.addEventListener('change', updateSimulation));
+
+        window.addEventListener('resize', () => {
+            const w = container3D.clientWidth;
+            const h = container3D.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        updateSimulation();
+        animate();
+    </script>
+</body>
+</html>
